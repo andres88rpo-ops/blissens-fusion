@@ -137,7 +137,17 @@ WIDGET_HTML = """
 .bp-btn { background: #143D2B; color: #F7F5F0; border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-weight: 600; }
 .bp-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
 .bp-kpi { background: #FFFFFF; border: 1px solid #E2E8E3; border-radius: 10px; padding: 8px; text-align: center; }
+#blissens-plus-top-btn {
+  position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+  z-index: 99997; display: none; align-items: center; gap: 6px;
+  background: linear-gradient(135deg, #143D2B 0%, #2F6B4F 100%);
+  color: #F7F5F0; border: 1px solid #D9E4DC; border-radius: 999px;
+  padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(20, 61, 43, 0.24); font-family: system-ui, -apple-system, sans-serif;
+}
+#blissens-plus-top-btn:hover { filter: brightness(1.08); }
 </style>
+<button id="blissens-plus-top-btn" title="Organizar y llenar la agenda del día con Piloto Automático">⚡ Organizar agenda del día</button>
 <div id="blissens-plus-fab" title="Asistente IA y Semáforo (arrastrable)">🤖</div>
 <div id="blissens-plus-panel">
   <div class="bp-head">
@@ -172,6 +182,7 @@ WIDGET_HTML = """
 <script>
 (function() {
   const fab = document.getElementById('blissens-plus-fab');
+  const topBtn = document.getElementById('blissens-plus-top-btn');
   const panel = document.getElementById('blissens-plus-panel');
   let lastToken = null;
   let allowedForToken = false;
@@ -183,7 +194,9 @@ WIDGET_HTML = """
     const s = getSesion();
     if (!s || !s.token) {
       lastToken = null; allowedForToken = false;
-      fab.style.display = 'none'; panel.style.display = 'none';
+      fab.style.display = 'none';
+      if (topBtn) topBtn.style.display = 'none';
+      panel.style.display = 'none';
       return;
     }
     if (s.token !== lastToken) {
@@ -196,7 +209,26 @@ WIDGET_HTML = """
       } catch {}
     }
     fab.style.display = allowedForToken ? 'flex' : 'none';
+    if (topBtn) topBtn.style.display = allowedForToken ? 'inline-flex' : 'none';
     if (!allowedForToken) panel.style.display = 'none';
+  }
+  if (topBtn) {
+    topBtn.onclick = async () => {
+      const s = getSesion();
+      if (!s) return;
+      topBtn.textContent = '⏳ Organizando agenda...';
+      try {
+        await fetch('/api/plus/autopilot/ejecutar', { method: 'POST', headers: { Authorization: `Bearer ${s.token}`, 'X-Sede': s.sede || 'sede_poblado' } });
+        panel.style.display = 'flex';
+        document.querySelectorAll('.bp-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === 'auto'));
+        document.getElementById('bp-tab-ia').style.display = 'none';
+        document.getElementById('bp-tab-auto').style.display = 'block';
+        document.getElementById('bp-tab-sem').style.display = 'none';
+        await cargarAutopilot();
+      } finally {
+        topBtn.textContent = '⚡ Organizar agenda del día';
+      }
+    };
   }
   setInterval(syncVisibility, 600);
   syncVisibility();
