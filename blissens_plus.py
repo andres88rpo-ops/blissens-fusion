@@ -1,7 +1,9 @@
-"""Módulo de mejoras Plus (Asistente IA, Semáforo de riesgo y Exportación Excel)
+"""Módulo de mejoras Plus (Asistente IA con acciones reales, Semáforo de riesgo y Exportación Excel)
 para conectar en vivo con la base de datos de la versión de Jason (03-MVP).
 """
 import io
+import re
+import uuid
 from datetime import datetime, timedelta
 from openpyxl import Workbook
 
@@ -60,7 +62,7 @@ def calcular_semaforo_y_recuperable(db, sede_id: str):
         evaluados.append({
             "paciente_id": pid,
             "nombre": pac.get("nombre", "Paciente"),
-            "celular": pac.get("celular", ""),
+            "celular": pac.get("telefono", pac.get("celular", "")),
             "segmento": pac.get("segmento", "General"),
             "semaforo": nivel,
             "puntos": puntos,
@@ -86,12 +88,159 @@ def calcular_semaforo_y_recuperable(db, sede_id: str):
     }
 
 
+def _buscar_primer_hueco(db, sede_id: str, dia_dt: datetime, duracion_min: int = 30):
+    """Busca el primer espacio libre en la sede para la fecha dada."""
+    especialistas = list(db.usuarios.find({"activo": True, "sedes": sede_id, "horarios": {"$exists": True}}))
+    consultorios = [f"{sede_id}_c{i}" for i in range(1, 5)]
+    for esp in especialistas:
+        bloques = [h for h in esp.get("horarios", []) if h.get("sede_id") == sede_id and h.get("dia") == dia_dt.weekday()]
+        for b in bloques:
+            t = datetime.fromisoformat(f"{dia_dt.strftime('%Y-%m-%d')}T{b['inicio']}")
+            fin_b = datetime.fromisoformat(f"{dia_dt.strftime('%Y-%m-%d')}T{b['fin']}")
+            while t + timedelta(minutes=duracion_min) <= fin_b:
+                t_fin = t + timedelta(minutes=duracion_min)
+                if t <= datetime.now():
+                    t += timedelta(minutes=30)
+                    continue
+                for cons in consultorios:
+                    cruce = db.citas.find_one({
+                        "estado": {"$in": ["por_confirmar", "confirmada", "en_sala", "atendida"]},
+                        "inicio": {"$lt": t_fin.strftime("%Y-%m-%dT%H:%M")},
+                        "fin": {"$gt": t.strftime("%Y-%m-%dT%H:%M")},
+                        "$or": [{"especialista_id": esp["_id"]}, {"consultorio_id": cons}],
+                    })
+                    if not cruce:
+                        return esp, cons, t, t_fin
+                t += timedelta(minutes=30)
+    return None, None, None, None
+
+
+def _insertar_cita_mongo(db, sede_id: str, paciente_id: str, esp: dict, cons: str, ini: datetime, fin: datetime, tipo: str, autor: str):
+    cid = f"c_ia_{uuid.uuid4().hex[:8]}"
+    db.citas.insert_one({
+        "_id": cid,
+        "sede_id": sede_id,
+        "paciente_id": paciente_id,
+        "especialista_id": esp["_id"],
+        "consultorio_id": cons,
+        "inicio": ini.strftime("%Y-%m-%dT%H:%M"),
+        "fin": fin.strftime("%Y-%m-%dT%H:%M"),
+        "duracion": int((fin - ini).total_seconds() // 60),
+        "tipo": tipo,
+        "estado": "confirmada",
+        "nota": f"Agendada automáticamente por Asistente IA ({autor})",
+        "creada_por": autor or "Asistente IA",
+        "creada": datetime.now().strftime("%Y-%m-%dT%H:%M"),
+    })
+    return cid
+
+
 def responder_asistente_plus(pregunta: str, db, sede_id: str, usuario_nombre: str = ""):
-    """Responde preguntas en lenguaje natural usando los datos vivos de Jason."""
-    q = (pregunta or "").strip().lower()
+    """Responde preguntas y ejecuta tareas reales en la agenda (ocupar hueco, agendar, confirmar/cancelar)."""
+    q_orig = (pregunta or "").strip()
+    q = q_orig.lower()
     sede = db.sedes.find_one({"_id": sede_id}) or {"nombre": sede_id}
-    hoy = datetime.now().strftime("%Y-%m-%d")
-    manana = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
+    hoy_dt = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    hoy = hoy_dt.strftime("%Y-%m-%d")
+    manana_dt = hoy_dt + timedelta(days=1)
+    manana = manana_dt.strftime("%Y-%m-%d")
+
+    # --- ACCIÓN 1: Confirmar o cancelar cita por ID ---
+    m_est = re.search(r"\b(confirma|confirmar|cancela|cancelar|anula|anular)\b.*?\b(c_[a-z0-9_]+)\b", q)
+    if m_est:
+        verbo, cid = m_est.group(1), m_est.group(2)
+        nuevo_est = "confirmada" if verbo.startswith("confirm") else "cancelada"
+        res = db.citas.update_one({"_id": cid, "sede_id": sede_id}, {"$set": {"estado": nuevo_est}})
+        if res.matched_count:
+            return f"✅ Cita {cid} actualizada a '{nuevo_est}' en {sede['nombre']}."
+        return f"⚠️ No encontré la cita {cid} en {sede['nombre']}."
+
+    # --- ACCIÓN 2: Ocupar el primer hueco libre con el paciente de mayor prioridad ---
+    if any(w in q for w in ("ocupa", "llena", "asigna")) and any(w in q for w in ("hueco", "espacio", "cupo")):
+        dia_dt = manana_dt if "mañana" in q else hoy_dt
+        m_fecha = re.search(r"(\d{4}-\d{2}-\d{2})", q)
+        if m_fecha:
+            dia_dt = datetime.fromisoformat(m_fecha.group(1))
+        while dia_dt.weekday() >= 5:
+            dia_dt += timedelta(days=1)
+
+        sem = calcular_semaforo_y_recuperable(db, sede_id)
+        candidatos = [p for p in sem["todos"] if not p["proxima_cita"]]
+        if not candidatos:
+            return f"⚠️ No hay pacientes sin cita futura para asignar en {sede['nombre']}."
+
+        esp, cons, ini, fin = _buscar_primer_hueco(db, sede_id, dia_dt, 30)
+        if not esp:
+            return f"⚠️ No encontré huecos libres el {dia_dt.strftime('%Y-%m-%d')} en {sede['nombre']}."
+
+        cand = candidatos[0]
+        cid = _insertar_cita_mongo(db, sede_id, cand["paciente_id"], esp, cons, ini, fin, "Control", usuario_nombre)
+        db.seguimientos.update_one(
+            {"paciente_id": cand["paciente_id"], "sede_id": sede_id},
+            {"$set": {"estado": "Reagendado", "cita_nueva_id": cid}},
+        )
+        return (
+            f"✅ ¡Hueco ocupado en {sede['nombre']}!\n"
+            f"• Cita: {cid} ({ini.strftime('%Y-%m-%d %H:%M')}–{fin.strftime('%H:%M')})\n"
+            f"• Paciente: {cand['nombre']} ({cand['semaforo']}, {cand['puntos']} pts)\n"
+            f"• Especialista: {esp['nombre']} · {cons}"
+        )
+
+    # --- ACCIÓN 3: Agendar cita por comando natural ("Agenda a Nombre cel 300... mañana 09:00") ---
+    if any(w in q for w in ("agenda", "agendar", "reserva", "reservar")) and re.search(r"\b3\d{9}\b", q):
+        celular = re.search(r"\b(3\d{9})\b", q).group(1)
+        m_nom = re.search(r"(?:agenda(?:r)?|reserva(?:r)?)\s+(?:a\s+)?([A-Za-zÁÉÍÓÚáéíóúÑñ ]{3,40}?)(?=\s+(?:cel|tel|3\d{9}|para|el|hoy|mañana|a las|\d{1,2}:))", q_orig, re.IGNORECASE)
+        nombre = m_nom.group(1).strip().title() if m_nom else "Paciente Nuevo"
+
+        dia_dt = manana_dt if "mañana" in q else hoy_dt
+        m_fecha = re.search(r"(\d{4}-\d{2}-\d{2})", q)
+        if m_fecha:
+            dia_dt = datetime.fromisoformat(m_fecha.group(1))
+
+        q_sin_nums = re.sub(r"\d{4}-\d{2}-\d{2}", " ", q)
+        q_sin_nums = re.sub(r"\b3\d{9}\b", " ", q_sin_nums)
+        m_hora = re.search(r"(?:a\s+las\s+)?\b(\d{1,2})(?::(\d{2}))\s*(am|pm)?\b|\b(\d{1,2})\s*(am|pm)\b", q_sin_nums)
+        h_val, m_val = 9, 0
+        if m_hora:
+            if m_hora.group(1):
+                h_val = int(m_hora.group(1))
+                m_val = int(m_hora.group(2) or 0)
+                ampm = m_hora.group(3)
+            else:
+                h_val = int(m_hora.group(4))
+                m_val = 0
+                ampm = m_hora.group(5)
+            if ampm == "pm" and h_val < 12:
+                h_val += 12
+            elif ampm == "am" and h_val == 12:
+                h_val = 0
+
+        ini = dia_dt.replace(hour=h_val, minute=m_val)
+        fin = ini + timedelta(minutes=30)
+
+        esp = db.usuarios.find_one({"activo": True, "sedes": sede_id, "horarios": {"$exists": True}})
+        if not esp:
+            return f"⚠️ No hay especialistas disponibles en {sede['nombre']}."
+        cons = f"{sede_id}_c1"
+        cruce = db.citas.find_one({
+            "estado": {"$in": ["por_confirmar", "confirmada", "en_sala", "atendida"]},
+            "inicio": {"$lt": fin.strftime("%Y-%m-%dT%H:%M")},
+            "fin": {"$gt": ini.strftime("%Y-%m-%dT%H:%M")},
+            "$or": [{"especialista_id": esp["_id"]}, {"consultorio_id": cons}],
+        })
+        if cruce:
+            return f"⚠️ Ese horario ({ini.strftime('%Y-%m-%d %H:%M')}) ya está ocupado en {cons}."
+
+        pid = f"p_ia_{uuid.uuid4().hex[:6]}"
+        db.pacientes.insert_one({
+            "_id": pid, "nombre": nombre, "tipo_documento": "CC", "documento": celular,
+            "telefono": f"+57 {celular}", "correo": "", "idioma": "es", "activo": True,
+            "notas_admin": [], "plan": {"categoria": "General", "total_citas": 1}, "org_id": "org_blissens",
+        })
+        cid = _insertar_cita_mongo(db, sede_id, pid, esp, cons, ini, fin, "Valoración", usuario_nombre)
+        return f"✅ Cita {cid} agendada para {nombre} el {ini.strftime('%Y-%m-%d %H:%M')} con {esp['nombre']} en {sede['nombre']}."
+
+    # --- CONSULTAS ---
     sem = calcular_semaforo_y_recuperable(db, sede_id)
 
     if any(w in q for w in ("rojo", "riesgo", "semáforo", "semaforo", "alerta")):
@@ -131,7 +280,7 @@ def responder_asistente_plus(pregunta: str, db, sede_id: str, usuario_nombre: st
         f"• Riesgo 🔴 Rojo: {sem['rojos']} · 🟡 Amarillo: {sem['amarillos']}\n"
         f"• Seguimientos abiertos: {segs_abiertos}\n"
         f"• Ingreso recuperable estimado: ${sem['ingreso_recuperable']:,.0f} COP\n\n"
-        "Pregúntame por: citas de hoy/mañana, pacientes en rojo o ingreso recuperable."
+        "También puedo ejecutar tareas: escribe 'Ocupa el primer hueco libre de mañana' o 'Agenda a Ana 3001234567 mañana 09:00'."
     )
 
 

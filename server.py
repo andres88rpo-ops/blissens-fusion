@@ -116,6 +116,7 @@ WIDGET_HTML = """
       <button class="bp-chip" data-q="¿Cómo están las citas de hoy?">📅 Citas hoy</button>
       <button class="bp-chip" data-q="¿Quiénes están en rojo?">🔴 Pacientes en rojo</button>
       <button class="bp-chip" data-q="¿Cuánto ingreso podemos recuperar?">💰 Recuperable</button>
+      <button class="bp-chip" data-q="Ocupa el primer hueco libre de mañana">⚡ Ocupar 1er hueco</button>
     </div>
     <div id="bp-chat-log"><div class="bp-msg">¡Hola! Pregúntame sobre citas, semáforo de riesgo o ingreso recuperable de esta sede.</div></div>
     <form id="bp-ia-form" style="display:flex;gap:6px;margin-top:8px;">
