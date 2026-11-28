@@ -311,3 +311,161 @@ def exportar_semaforo_excel(db, sede_id: str) -> bytes:
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
+
+
+def autopilot_llenar_dia(db, sede_id: str, fecha_str: str = None, base_url: str = ""):
+    """Piloto automático: llena los huecos libres del día con pacientes prioritarios,
+    genera los mensajes con enlaces de confirmar/cancelar y guarda el resumen del día.
+    """
+    hoy_dt = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    dia_dt = datetime.fromisoformat(fecha_str) if fecha_str else hoy_dt
+    while dia_dt.weekday() >= 5:
+        dia_dt += timedelta(days=1)
+    dia_iso = dia_dt.strftime("%Y-%m-%d")
+
+    sem = calcular_semaforo_y_recuperable(db, sede_id)
+    ya_agendados = {
+        c["paciente_id"]
+        for c in db.citas.find({"sede_id": sede_id, "inicio": {"$regex": f"^{dia_iso}"}})
+    }
+    candidatos = [
+        p for p in sem["todos"]
+        if not p["proxima_cita"] and p["paciente_id"] not in ya_agendados
+    ]
+
+    creadas = []
+    for cand in candidatos:
+        esp, cons, ini, fin = _buscar_primer_hueco(db, sede_id, dia_dt, 30)
+        if not esp:
+            break
+        cid = _insertar_cita_mongo(db, sede_id, cand["paciente_id"], esp, cons, ini, fin, "Control", "Piloto Automático IA")
+        db.seguimientos.update_one(
+            {"paciente_id": cand["paciente_id"], "sede_id": sede_id},
+            {"$set": {"estado": "Reagendado", "cita_nueva_id": cid}},
+        )
+        link_conf = f"{base_url}/api/plus/responder?cita_id={cid}&accion=confirmar"
+        link_canc = f"{base_url}/api/plus/responder?cita_id={cid}&accion=cancelar"
+        msg_texto = (
+            f"Hola {cand['nombre'].split(' ')[0]}, te asignamos cita el {ini.strftime('%d/%m %H:%M')} "
+            f"con {esp['nombre']}. Confirma aquí: {link_conf} | Cancela aquí: {link_canc}"
+        )
+        db.mensajes.insert_one({
+            "_id": f"m_ia_{uuid.uuid4().hex[:8]}",
+            "sede_id": sede_id,
+            "paciente_id": cand["paciente_id"],
+            "cita_id": cid,
+            "canal": "WhatsApp / Correo (Auto)",
+            "estado": "Enviado automático",
+            "texto": msg_texto,
+            "link_confirmar": link_conf,
+            "link_cancelar": link_canc,
+            "fecha": datetime.now().strftime("%Y-%m-%dT%H:%M"),
+        })
+        creadas.append({
+            "cita_id": cid,
+            "paciente": cand["nombre"],
+            "celular": cand["celular"],
+            "semaforo": cand["semaforo"],
+            "hora": f"{ini.strftime('%H:%M')}–{fin.strftime('%H:%M')}",
+            "especialista": esp["nombre"],
+            "consultorio": cons,
+            "estado": "por_confirmar",
+            "link_confirmar": link_conf,
+            "link_cancelar": link_canc,
+        })
+        # Dejarla en por_confirmar para que el paciente confirme o cancele con su enlace
+        db.citas.update_one({"_id": cid}, {"$set": {"estado": "por_confirmar"}})
+
+    resumen = resumen_dia_autopilot(db, sede_id, dia_iso)
+    resumen["nuevas_asignadas"] = len(creadas)
+    resumen["detalle_nuevas"] = creadas
+    return resumen
+
+
+def resumen_dia_autopilot(db, sede_id: str, fecha_str: str = None):
+    """Devuelve el estado completo del día para la empresa y los últimos envíos automáticos."""
+    hoy_dt = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    dia_dt = datetime.fromisoformat(fecha_str) if fecha_str else hoy_dt
+    while dia_dt.weekday() >= 5:
+        dia_dt += timedelta(days=1)
+    dia_iso = dia_dt.strftime("%Y-%m-%d")
+
+    citas_dia = list(db.citas.find({"sede_id": sede_id, "inicio": {"$regex": f"^{dia_iso}"}}))
+    pacientes = {p["_id"]: p for p in db.pacientes.find({})}
+    total = len(citas_dia)
+    confirmadas = sum(1 for c in citas_dia if c.get("estado") in ("confirmada", "atendida", "en_sala"))
+    por_confirmar = sum(1 for c in citas_dia if c.get("estado") == "por_confirmar")
+    canceladas = sum(1 for c in citas_dia if c.get("estado") in ("cancelada", "no_asistio"))
+    agendadas_ia = [
+        {
+            "cita_id": c["_id"],
+            "paciente": (pacientes.get(c["paciente_id"]) or {}).get("nombre", c["paciente_id"]),
+            "hora": c.get("inicio", "")[11:16],
+            "estado": c.get("estado", ""),
+            "link_confirmar": f"/api/plus/responder?cita_id={c['_id']}&accion=confirmar",
+            "link_cancelar": f"/api/plus/responder?cita_id={c['_id']}&accion=cancelar",
+        }
+        for c in citas_dia if str(c["_id"]).startswith("c_ia_")
+    ]
+    return {
+        "fecha": dia_iso,
+        "sede_id": sede_id,
+        "total_citas": total,
+        "confirmadas": confirmadas,
+        "por_confirmar": por_confirmar,
+        "canceladas": canceladas,
+        "citas_ia": agendadas_ia,
+    }
+
+
+def procesar_respuesta_paciente(db, cita_id: str, accion: str):
+    """Procesa la respuesta automática del paciente (confirmar o cancelar).
+    Si cancela, libera el hueco y reasigna automáticamente al siguiente paciente en espera.
+    """
+    cita = db.citas.find_one({"_id": cita_id})
+    if not cita:
+        return {"ok": False, "mensaje": f"No se encontró la cita {cita_id}.", "reasignada": None}
+
+    pac = db.pacientes.find_one({"_id": cita["paciente_id"]}) or {"nombre": "Paciente"}
+    sede_id = cita["sede_id"]
+
+    if accion == "confirmar":
+        db.citas.update_one({"_id": cita_id}, {"$set": {"estado": "confirmada"}})
+        return {
+            "ok": True,
+            "estado": "confirmada",
+            "mensaje": f"¡Gracias {pac['nombre']}! Tu cita del {cita['inicio'].replace('T', ' ')} quedó CONFIRMADA.",
+            "reasignada": None,
+        }
+
+    # Si cancela: anular cita, liberar espacio y reasignar automáticamente
+    db.citas.update_one({"_id": cita_id}, {"$set": {"estado": "cancelada", "nota": "Cancelada por enlace automático del paciente"}})
+    sem = calcular_semaforo_y_recuperable(db, sede_id)
+    dia_iso = cita["inicio"][:10]
+    ya_agendados = {
+        c["paciente_id"]
+        for c in db.citas.find({"sede_id": sede_id, "inicio": {"$regex": f"^{dia_iso}"}})
+    }
+    siguiente = next(
+        (p for p in sem["todos"] if not p["proxima_cita"] and p["paciente_id"] not in ya_agendados and p["paciente_id"] != cita["paciente_id"]),
+        None,
+    )
+    reasignada = None
+    if siguiente:
+        ini = datetime.fromisoformat(cita["inicio"])
+        fin = datetime.fromisoformat(cita["fin"])
+        esp = db.usuarios.find_one({"_id": cita["especialista_id"]}) or {"_id": cita["especialista_id"], "nombre": "Especialista"}
+        nuevo_id = _insertar_cita_mongo(db, sede_id, siguiente["paciente_id"], esp, cita["consultorio_id"], ini, fin, cita.get("tipo", "Control"), "Reasignación Automática")
+        db.citas.update_one({"_id": nuevo_id}, {"$set": {"estado": "por_confirmar"}})
+        reasignada = {
+            "cita_id": nuevo_id,
+            "paciente": siguiente["nombre"],
+            "hora": cita["inicio"].replace("T", " "),
+        }
+
+    return {
+        "ok": True,
+        "estado": "cancelada",
+        "mensaje": f"Cita {cita_id} de {pac['nombre']} cancelada.",
+        "reasignada": reasignada,
+    }

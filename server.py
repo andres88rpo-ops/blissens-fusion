@@ -60,6 +60,43 @@ def plus_asistente(body: PreguntaPlus, ctx: Contexto = Depends(personal)):
     return {"respuesta": resp}
 
 
+@app.on_event("startup")
+def _autopilot_al_iniciar():
+    db = get_db()
+    for sede_doc in db.sedes.find({}):
+        blissens_plus.autopilot_llenar_dia(db, sede_doc["_id"])
+
+
+@app.get("/api/plus/autopilot")
+def plus_autopilot_resumen(ctx: Contexto = Depends(personal)):
+    _validar_rol_plus(ctx)
+    return blissens_plus.resumen_dia_autopilot(get_db(), ctx.sede["_id"])
+
+
+@app.post("/api/plus/autopilot/ejecutar")
+def plus_autopilot_ejecutar(ctx: Contexto = Depends(personal)):
+    _validar_rol_plus(ctx)
+    return blissens_plus.autopilot_llenar_dia(get_db(), ctx.sede["_id"])
+
+
+@app.get("/api/plus/responder")
+def plus_responder_paciente(cita_id: str, accion: str = "confirmar", json: int = 0):
+    res = blissens_plus.procesar_respuesta_paciente(get_db(), cita_id, accion)
+    if json:
+        return res
+    extra = ""
+    if res.get("reasignada"):
+        r = res["reasignada"]
+        extra = f"<p style='color:#143D2B;font-weight:600;'>⚡ El bot liberó el hueco y lo reasignó automáticamente a <b>{r['paciente']}</b> ({r['hora']}).</p>"
+    return HTMLResponse(
+        f"<html><body style='font-family:system-ui;background:#FAF8F4;color:#183024;padding:40px;text-align:center;'>"
+        f"<div style='max-width:480px;margin:auto;background:#fff;padding:28px;border-radius:16px;border:1px solid #D4DDD6;'>"
+        f"<h2>🦷 Blissens Odontología</h2><p>{res['mensaje']}</p>{extra}"
+        f"<a href='/' style='display:inline-block;margin-top:12px;padding:10px 18px;background:#143D2B;color:#fff;border-radius:8px;text-decoration:none;'>Volver a Blissens</a>"
+        f"</div></body></html>"
+    )
+
+
 @app.get("/api/plus/exportar-semaforo")
 def plus_exportar_semaforo(ctx: Contexto = Depends(personal)):
     _validar_rol_plus(ctx)
@@ -108,8 +145,9 @@ WIDGET_HTML = """
     <button id="bp-close" style="background:none;border:none;color:#F7F5F0;font-size:18px;cursor:pointer;">✕</button>
   </div>
   <div class="bp-tabs">
-    <button class="bp-tab active" data-tab="ia">✨ Asistente IA</button>
-    <button class="bp-tab" data-tab="sem">🚦 Semáforo & Excel</button>
+    <button class="bp-tab active" data-tab="ia">✨ IA</button>
+    <button class="bp-tab" data-tab="auto">🤖 Piloto</button>
+    <button class="bp-tab" data-tab="sem">🚦 Semáforo</button>
   </div>
   <div class="bp-body" id="bp-tab-ia">
     <div>
@@ -123,6 +161,9 @@ WIDGET_HTML = """
       <input id="bp-ia-input" type="text" placeholder="Escribe tu pregunta..." style="flex:1;padding:8px;border:1px solid #CBD5CE;border-radius:8px;" />
       <button type="submit" class="bp-btn">Enviar</button>
     </form>
+  </div>
+  <div class="bp-body" id="bp-tab-auto" style="display:none;">
+    <div id="bp-auto-content">Cargando piloto automático...</div>
   </div>
   <div class="bp-body" id="bp-tab-sem" style="display:none;">
     <div id="bp-sem-content">Cargando semáforo...</div>
@@ -220,10 +261,55 @@ WIDGET_HTML = """
       btn.classList.add('active');
       const t = btn.dataset.tab;
       document.getElementById('bp-tab-ia').style.display = t === 'ia' ? 'block' : 'none';
+      document.getElementById('bp-tab-auto').style.display = t === 'auto' ? 'block' : 'none';
       document.getElementById('bp-tab-sem').style.display = t === 'sem' ? 'block' : 'none';
       if (t === 'sem') cargarSemaforo();
+      if (t === 'auto') cargarAutopilot();
     };
   });
+
+  async function cargarAutopilot() {
+    const s = getSesion();
+    if (!s) return;
+    const r = await fetch('/api/plus/autopilot', { headers: { Authorization: `Bearer ${s.token}`, 'X-Sede': s.sede || 'sede_poblado' } });
+    if (!r.ok) return;
+    const d = await r.json();
+    const box = document.getElementById('bp-auto-content');
+    const items = (d.citas_ia || []).slice(0, 6).map(c =>
+      `<div style="padding:6px 0;border-bottom:1px solid #EAEAEA;">
+        <strong>${c.hora} · ${c.paciente}</strong> (${c.estado})<br>
+        <button class="bp-chip bp-resp" data-cid="${c.cita_id}" data-acc="confirmar">✅ Confirmar</button>
+        <button class="bp-chip bp-resp" data-cid="${c.cita_id}" data-acc="cancelar">❌ Cancelar y reasignar</button>
+      </div>`
+    ).join('') || '<div class="bp-msg">Sin citas nuevas de piloto automático aún para hoy.</div>';
+    box.innerHTML = `
+      <div class="bp-kpis">
+        <div class="bp-kpi"><div>Total día</div><strong>${d.total_citas}</strong></div>
+        <div class="bp-kpi"><div>✅ Conf.</div><strong>${d.confirmadas}</strong></div>
+        <div class="bp-kpi"><div>⏳ Pend.</div><strong>${d.por_confirmar}</strong></div>
+      </div>
+      <button id="bp-run-auto" class="bp-btn" style="width:100%;margin-bottom:8px;">⚡ Llenar huecos del día (${d.fecha})</button>
+      <div id="bp-auto-msg"></div>
+      <div><strong>Citas gestionadas por el bot (${(d.citas_ia || []).length}):</strong>${items}</div>
+    `;
+    document.getElementById('bp-run-auto').onclick = async () => {
+      const rr = await fetch('/api/plus/autopilot/ejecutar', { method: 'POST', headers: { Authorization: `Bearer ${s.token}`, 'X-Sede': s.sede || 'sede_poblado' } });
+      if (rr.ok) { cargarAutopilot(); }
+    };
+    box.querySelectorAll('.bp-resp').forEach(b => {
+      b.onclick = async () => {
+        const rr = await fetch(`/api/plus/responder?cita_id=${b.dataset.cid}&accion=${b.dataset.acc}&json=1`);
+        const rd = await rr.json();
+        await cargarAutopilot();
+        const mbox = document.getElementById('bp-auto-msg');
+        if (mbox) {
+          let txt = rd.mensaje;
+          if (rd.reasignada) txt += `\n⚡ Reasignada automáticamente a ${rd.reasignada.paciente}`;
+          mbox.innerHTML = `<div class="bp-msg" style="background:#E6EFE9;">${txt}</div>`;
+        }
+      };
+    });
+  }
 
   async function preguntar(q) {
     const s = getSesion();
