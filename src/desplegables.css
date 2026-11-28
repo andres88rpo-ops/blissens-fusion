@@ -1,0 +1,158 @@
+/* ---------- filas desplegables comunes (Inicio, Pacientes, Seguimiento, Comunicación) */
+.fila-desp { cursor: pointer; outline: 0; }
+.fila-desp:hover { background: var(--verde-50); }
+.fila-desp:focus-visible { box-shadow: inset 0 0 0 2px var(--verde-600); }
+.lista-desp .al-item { transition: opacity .25s ease; }
+/* enfoque: con un paciente abierto, el resto se atenúa */
+.lista-desp.hay-abierto .al-item:not(.abierto) { opacity: .38; }
+.lista-desp.hay-abierto .al-item:not(.abierto):hover { opacity: .75; }
+.al-item.abierto > .fila-desp { background: var(--verde-50); border-bottom-color: transparent; }
+
+.pac-fila { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr) 44px; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--borde); }
+.seg-fila { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, .9fr) minmax(0, 1fr) 44px; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--borde); }
+.com-fila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, .8fr) auto; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--borde); }
+.pac-fila small, .seg-fila small, .com-fila small { display: block; color: var(--texto-3); font-size: 11.5px; margin-top: 2px; }
+.pac-fila.al-head, .seg-fila.al-head { background: #FAFBF9; }
+
+/* filtros de la agenda del día */
+.filtros-chips { display: flex; gap: 8px; padding: 0 20px 14px; flex-wrap: wrap; }
+.chip-filtro { border: 1px solid var(--borde-fuerte); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 500; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; color: var(--texto-2); }
+.chip-filtro span { background: var(--gris-bg); border-radius: 999px; padding: 0 7px; font-size: 11px; }
+.chip-filtro.on { background: var(--verde-800); border-color: var(--verde-800); color: #fff; }
+.chip-filtro.on span { background: rgba(255,255,255,.2); }
+
+/* bloque Pacientes en cita */
+.en-cita { margin-bottom: 20px; overflow: hidden; }
+.en-cita-h { width: 100%; border: 0; background: transparent; cursor: pointer; text-align: left; }
+.en-cita-h:hover { background: var(--verde-50); }
+.en-cita .giro { transition: transform .3s; color: var(--texto-2); }
+.en-cita.abierto .giro { transform: rotate(180deg); }
+.en-cita.abierto .desplegable { grid-template-rows: 1fr; }
+.en-cita .desplegable-in { background: #fff; }
+.en-cita-item { display: grid; grid-template-columns: 12px minmax(0, 1.4fr) minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px 20px; border-top: 1px solid var(--borde); }
+.ico-redondo { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--azul-bg); color: var(--azul); flex: none; }
+.ico-redondo.blanco { background: #fff; color: var(--verde-700); }
+
+/* etiqueta de idioma */
+.chip.idioma-en { background: #E3ECFB; color: #1F4FA3; font-size: 10.5px; padding: 1px 7px; letter-spacing: .04em; font-weight: 600; vertical-align: middle; }
+
+/* vista del paciente dentro del desplegable */
+.pv-contacto { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 12.5px; color: var(--texto-2); padding-top: 6px; }
+.pv-contacto span { display: inline-flex; align-items: center; gap: 6px; }
+.pv-contacto .btn { margin-left: auto; }
+.lt-titulo { font-size: 14px; color: var(--verde-900); margin: 4px 0 -4px; }
+.lt-resumen { justify-content: center; }
+.lt-resumen > div { text-align: left; }
+.lt-dot.hoy { box-shadow: 0 0 0 4px #fff, 0 0 0 6px rgba(36, 88, 74, .35); }
+.lt-comentar { display: flex; gap: 8px; }
+.lt-comentar .input { flex: 1; }
+.lt-nota.compacto { margin: 4px 0 8px 30px; }
+
+/* línea vertical (Pacientes) */
+.lv { position: relative; max-height: 380px; overflow-y: auto; background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 10px 14px; }
+.lv-item { position: relative; padding-left: 0; }
+.lv-item::before { content: ""; position: absolute; left: 13px; top: 0; bottom: 0; width: 2px; background: var(--borde-fuerte); }
+.lv-item:first-child::before { top: 20px; }
+.lv-item:last-child::before { bottom: calc(100% - 20px); }
+.lv-cab { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: transparent; cursor: pointer; padding: 10px 6px; border-radius: 8px; text-align: left; flex-wrap: wrap; }
+.lv-cab:hover { background: var(--verde-50); }
+.lv-cab .lt-dot { position: relative; z-index: 1; }
+.lv-item.on .lv-fecha { font-weight: 600; color: var(--verde-800); text-decoration: underline; text-underline-offset: 3px; }
+.lv-fecha { font-size: 13px; }
+
+/* mensaje de WhatsApp de seguimiento */
+.wa-msj { display: flex; flex-direction: column; gap: 10px; }
+.wa-msj-h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.wa-msj textarea { background: #F4FAF6; }
+.caso { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.caso-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.caso-col { background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.caso .lt { padding: 0; }
+
+/* comunicación: mensaje dentro del desplegable */
+.al-item .msj { background: #fff; border: 1px solid var(--borde); border-radius: 12px; margin: 12px 16px 0; }
+
+/* buscador superior con resultados */
+.buscador { position: relative; }
+.busqueda-res { position: absolute; top: 44px; left: 0; right: 0; background: #fff; border: 1px solid var(--borde); border-radius: 10px; box-shadow: var(--sombra-2); z-index: 40; overflow: hidden; }
+.busqueda-res button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; border: 0; background: #fff; padding: 10px 12px; cursor: pointer; border-bottom: 1px solid var(--borde); color: var(--texto); }
+.busqueda-res button:hover { background: var(--verde-50); }
+
+/* botón flotante Nueva cita */
+.fab {
+  position: fixed; right: 28px; bottom: 28px; z-index: 45; display: inline-flex; align-items: center; gap: 10px;
+  background: var(--verde-800); color: #fff; border: 0; border-radius: 999px; height: 56px; padding: 0 24px;
+  font-weight: 600; font-size: 15px; cursor: pointer; box-shadow: 0 10px 28px rgba(19, 59, 48, .35);
+}
+.fab:hover { background: var(--verde-700); transform: translateY(-1px); }
+.toasts { bottom: 100px; }
+.contenido { padding-bottom: 110px; }
+
+/* ficha: encabezado que se reduce al bajar, estadísticas de colores */
+.ficha-cab { margin-bottom: 14px; }
+.ficha-cab h1 { font-size: 30px; color: var(--verde-900); margin: 6px 0 4px; }
+.ficha-cab p { margin: 0; color: var(--texto-2); }
+.fc-mini { display: none; }
+.ficha-titulo { align-items: center; }
+.ficha-stats { display: flex; gap: 8px; flex-wrap: wrap; }
+.fs { display: inline-flex; align-items: baseline; gap: 6px; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 500; }
+.fs b { font-size: 18px; }
+.fs.neutro { background: var(--gris-bg); color: var(--texto); }
+.fs.asistio { background: #E2F2E8; color: #2E8B57; }
+.fs.no_asistio_c { background: #FBF1D3; color: #9A7400; }
+.fs.cancelo { background: #F9E1DE; color: #C8372D; }
+
+@media (max-width: 1024px) {
+  .pac-fila { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) 44px; }
+  .pf-doc { display: none; }
+  .seg-fila { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, 1fr) 44px; }
+  .sf-ult { display: none; }
+  .caso-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 760px) {
+  .fab { right: 16px; bottom: 16px; height: 54px; padding: 0 18px; }
+  .toasts { left: 12px; right: 12px; bottom: 82px; }
+  .pac-fila, .seg-fila, .com-fila { grid-template-columns: 1fr auto; row-gap: 4px; padding: 12px; }
+  .pac-fila.al-head, .seg-fila.al-head { display: none; }
+  .pac-fila > span:not(.pf-nom):not(.pf-tel):not(.al-acc),
+  .seg-fila > span:not(.sf-pac):not(.sf-est):not(.al-acc),
+  .com-fila > span:not(.cf-pac):not(.cf-cita):not(.al-acc) { display: none; }
+  .pf-nom, .sf-pac, .cf-pac { grid-column: 1; }
+  .pf-tel, .sf-est, .cf-cita { grid-column: 1; font-size: 12.5px; color: var(--texto-2); }
+  .pac-fila .al-acc, .seg-fila .al-acc, .com-fila .al-acc { grid-column: 2; grid-row: 1 / span 2; }
+  .en-cita-item { grid-template-columns: 12px 1fr; row-gap: 2px; padding: 10px 16px; }
+  .en-cita-item > span:not(.dot) { grid-column: 2; font-size: 12.5px; }
+  .filtros-chips { padding: 0 12px 12px; flex-wrap: nowrap; overflow-x: auto; }
+  .chip-filtro { white-space: nowrap; }
+  .pv-contacto .btn { margin-left: 0; }
+  .lt-comentar { flex-direction: column; }
+  .lt-nota.compacto { margin-left: 8px; }
+  .al-item .msj { margin: 10px 10px 0; }
+  .caso { padding: 10px; }
+  /* ficha en celular: encabezado pegado arriba que se reduce al bajar */
+  .ficha-cab { position: sticky; top: 72px; z-index: 15; background: var(--fondo); margin: 0 -16px 10px; padding: 8px 16px; transition: padding .2s; }
+  .ficha-cab h1 { font-size: 24px; }
+  .ficha-cab.compacta { padding: 8px 16px; border-bottom: 1px solid var(--borde); box-shadow: 0 6px 12px rgba(20,40,30,.06); }
+  .ficha-cab.compacta .fc-completa { display: none; }
+  .ficha-cab.compacta .fc-mini { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--texto-2); }
+  .fc-mini b { color: var(--verde-900); font-size: 14px; }
+  .fc-mini span { display: inline-flex; gap: 6px; align-items: center; }
+  .ficha-stats { flex-wrap: nowrap; overflow-x: auto; width: 100%; }
+  .fs { flex: 1; justify-content: center; white-space: nowrap; padding: 7px 6px; font-size: 11.5px; gap: 4px; }
+  .fs b { font-size: 15px; }
+  .acciones.apiladas { flex-direction: column; width: 100%; }
+  .acciones.apiladas .btn { width: 100%; justify-content: center; }
+}
+
+/* nada se desborda a lo ancho de la página */
+.pac-fila > span, .seg-fila > span, .com-fila > span, .al-fila > span { min-width: 0; overflow-wrap: anywhere; }
+.contenido { min-width: 0; overflow-x: clip; }
+
+/* las columnas de la grilla no crecen por contenido ancho (filtros deslizables, línea de tiempo) */
+.grid-inicio > *, .col > *, .split > * { min-width: 0; }
+@media (max-width: 1200px) { .grid-inicio { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .en-cita-h { flex-wrap: nowrap; }
+  .en-cita-h .der { width: auto; margin-left: auto; }
+}

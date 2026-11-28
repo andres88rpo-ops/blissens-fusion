@@ -1,0 +1,153 @@
+/* ================================================================ v11: roles de administración y ajustes de plataforma */
+
+/* ---------- título de cada página con su descripción debajo (fijo arriba) */
+:root { --alto-titulo: 70px; }
+@media (max-width: 480px) { :root { --alto-titulo: 60px; } }
+.titulo.titulo-fijo { align-items: center; }
+.titulo-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.titulo-txt .titulo-sub { display: block; }
+@media (max-width: 760px) { .titulo.titulo-fijo h1 { font-size: 21px; } }
+
+/* ---------- ingreso: sede elegida con más contraste */
+.sede-op { position: relative; }
+.sede-op.on { background: var(--verde-800, #133B30) !important; border-color: var(--verde-800, #133B30) !important; color: #fff; box-shadow: 0 6px 16px -8px rgba(19, 59, 48, .6); }
+.sede-op.on .tenue { color: #CFE3D8 !important; }
+.sede-op.on svg { color: #fff; }
+.sede-check { margin-left: auto; }
+
+/* ---------- portal */
+.portal-intro { font-size: 16px; line-height: 1.55; color: var(--texto); margin: 0 0 14px; }
+.portal-gracias { text-align: center; align-items: center; }
+.portal-gracias .pg-ico { font-size: 40px; display: block; margin-bottom: 6px; }
+
+/* ---------- aside: bloque de la sede y Configuración */
+.sede-card { text-align: left; }
+.sede-num { display: flex; flex-direction: column; align-items: flex-start; margin-top: 10px; }
+.sede-num b { font-size: 30px !important; line-height: 1; color: #fff; font-weight: 700; }
+.sede-num span { font-size: 12px; color: #9FB8AC; margin-top: 2px; }
+.nav-config { margin-top: 10px; }
+
+/* ---------- avisos de cuenta bloqueada */
+.campana { position: relative; }
+.campana-punto { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--rojo, #C8372D); box-shadow: 0 0 0 2px #fff; }
+.aviso-bloqueo { background: #FFF1EF; }
+.aviso-bloqueo svg { color: var(--rojo, #C8372D); vertical-align: -2px; }
+.franja-bloqueo {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: #FDECEA; color: #8A1F17; border-bottom: 1px solid #F3C2BC; padding: 8px 24px; font-size: 13.5px;
+}
+.franja-bloqueo .fb-acc { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.franja-bloqueo .btn { background: #fff; border-color: #E8A79F; color: #8A1F17; }
+@media (max-width: 760px) { .franja-bloqueo { padding: 8px 12px; font-size: 12.5px; } }
+.aviso-rojo { background: #FDECEA; border-color: #F3C2BC; color: #8A1F17; }
+
+/* ---------- usuarios */
+.usuarios-lista { padding: 4px 0; }
+.us-fila { display: grid; grid-template-columns: minmax(0, 2fr) 200px minmax(0, 1.3fr) 100px 330px; gap: 12px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--borde); }
+.us-fila:first-child { border-top: 0; }
+.us-fila.bloq { background: #FFF6F5; }
+.us-fila.inactivo { opacity: .6; }
+.us-quien { display: flex; flex-direction: column; min-width: 0; }
+.us-quien b, .us-quien span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.us-sedes { font-size: 13px; color: var(--texto-2); }
+.us-acc { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.us-fila > .chip { justify-self: start; }
+@media (max-width: 900px) {
+  .us-fila { grid-template-columns: minmax(0, 1fr) auto; }
+  .us-sedes { grid-column: 1 / -1; }
+  .us-acc { grid-column: 1 / -1; justify-content: flex-start; }
+}
+.sedes-check { display: flex; gap: 6px; flex-wrap: wrap; }
+.sedes-check input { display: none; }
+.confirmar-caja { display: flex; flex-direction: column; gap: 8px; background: #FFF6F5; border: 1px solid #F3C2BC; border-radius: 10px; padding: 12px; margin-top: 10px; }
+.check-linea { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+
+/* ---------- configuración */
+.config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .config-grid { grid-template-columns: 1fr; } }
+.config-card { padding: 0 0 12px; }
+.config-card .card-h { display: flex; align-items: center; gap: 10px; }
+.config-card .card-h h3 { display: flex; gap: 8px; align-items: center; margin: 0; font-size: 16px; }
+.config-card .card-h .btn { margin-left: auto; }
+.config-card > .tenue { padding: 8px 16px 0; }
+.cfg-fila { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-top: 1px solid var(--borde); }
+.cfg-fila.inactivo { opacity: .55; }
+.cfg-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.cfg-num { display: flex; flex-direction: column; align-items: flex-start; }
+.cfg-num b { font-size: 22px; line-height: 1; color: var(--verde-900); }
+.cfg-num small { font-size: 11px; color: var(--texto-2); }
+.cfg-precio { white-space: nowrap; color: var(--verde-900); }
+
+/* ---------- rendimiento */
+.rend-vista { margin-bottom: 10px; }
+.rend-ctrl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.rend-ctrl .rend-mes { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+@media (max-width: 600px) { .rend-ctrl .rend-mes { margin-left: 0; } }
+.rend-esp { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.rend-esp .chip-filtro { display: inline-flex; align-items: center; gap: 6px; }
+.rend-tabla { display: flex; flex-direction: column; }
+.rtb-fila { display: grid; grid-template-columns: minmax(0, 2fr) repeat(4, minmax(60px, 1fr)); gap: 10px; align-items: center; padding: 9px 4px;
+  border: 0; border-top: 1px solid var(--borde); background: transparent; text-align: left; font: inherit; font-size: 13px; cursor: pointer; }
+.rtb-fila:hover { background: var(--verde-50); }
+.rtb-fila.rtb-cab { cursor: default; border-top: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--texto-3); font-weight: 600; }
+.rtb-fila.rtb-cab:hover { background: transparent; }
+.rtb-fila > span:first-child { display: flex; gap: 6px; align-items: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 600px) { .rtb-fila { grid-template-columns: minmax(0, 1.6fr) repeat(4, 44px); font-size: 12px; } }
+.rt-cab { display: flex; align-items: baseline; gap: 10px; }
+.rt-total { margin-left: auto; color: var(--texto-2); font-size: 13px; }
+.rt-total b { font-size: 22px; color: var(--verde-900); }
+.rt-suma { border-top: 1px solid var(--borde); padding-top: 8px; font-weight: 600; }
+
+/* ---------- notas de la cita: canal entre recepción y especialista */
+.canal { display: flex; flex-direction: column; gap: 8px; background: #F6FAF8; border: 1px solid var(--borde); border-radius: 12px; padding: 10px; }
+.canal-msj { max-width: 86%; padding: 8px 12px; border-radius: 12px; font-size: 13.5px; display: flex; flex-direction: column; gap: 2px; }
+.canal-msj small { color: var(--texto-3); font-size: 11px; }
+.canal-msj.de-rec { background: #FFF8E1; border: 1px solid #F1DFB0; align-self: flex-start; }
+.canal-msj.de-rec .lt-nota-quien { color: #9A7400; }
+.canal-msj.de-esp { background: var(--verde-100, #E3F1EA); border: 1px solid #BFDCCB; align-self: flex-start; }
+.canal-msj.de-esp .lt-nota-quien { color: var(--verde-800); }
+.canal-msj.mia { align-self: flex-end; }
+.canal .lt-comentar { margin-top: 2px; }
+.otras-notas { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+
+/* ---------- atención del especialista */
+.interruptor { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; color: var(--verde-900) !important; }
+.interruptor input { display: none; }
+.int-pista { width: 38px; height: 22px; border-radius: 11px; background: #C9D2CD; position: relative; transition: background .2s; flex: none; }
+.int-pista i { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .2s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.interruptor input:checked + .int-pista { background: var(--verde-700, #24584A); }
+.interruptor input:checked + .int-pista i { left: 19px; }
+.atencion-url { background: #F6FAF8 !important; border-color: var(--borde) !important; }
+.atencion-url-ok { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.url-link { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; color: var(--verde-800); font-size: 13.5px; }
+.separador { border: 0; border-top: 1px solid var(--borde); margin: 16px 0 4px; }
+.atencion-texto { min-height: 150px; resize: vertical; font: inherit; line-height: 1.5; }
+.atencion-fin { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.atencion-fin .tenue { margin-right: auto; }
+
+/* ---------- pacientes no seleccionados: atenuados y en "esqueleto" de baja fidelidad */
+.lista-desp.hay-abierto .al-item:not(.abierto) { opacity: .5; }
+.lista-desp.hay-abierto .al-item:not(.abierto):hover { opacity: .8; }
+.lista-desp.hay-abierto .al-item:not(.abierto) .fila-desp :is(b, strong, small, time, .tenue, .chip, .hora, span:not(:has(*))) {
+  color: transparent !important; background: #DFE5E2 !important; border-color: transparent !important;
+  border-radius: 999px !important; box-shadow: none !important; text-shadow: none !important;
+}
+.lista-desp.hay-abierto .al-item:not(.abierto) .fila-desp :is(.lt-dot, .dot, .punto) { background: #DFE5E2 !important; border-color: #DFE5E2 !important; }
+.lista-desp.hay-abierto .al-item:not(.abierto) .fila-desp svg { opacity: 0; }
+.lista-desp.hay-abierto .al-item:not(.abierto) .fila-desp .al-acc :is(span, b) { background: transparent !important; }
+
+/* ---------- paciente seleccionado: franja de información resaltada */
+.al-item.abierto .info-pac { background: #2F6B57; border-color: #2F6B57; color: #fff; }
+.al-item.abierto .info-pac dt { color: #CFE3D8; }
+.al-item.abierto .info-pac dd { color: #fff; }
+.al-item.abierto .info-pac .ver-ficha { background: #fff; color: var(--verde-900, #133B30); border-color: #fff; }
+.al-item.abierto .info-pac .ver-ficha:hover { background: #E3F1EA; }
+
+/* ---------- "Pacientes en sala" / "Pacientes en cita": no se reduce al hacer scroll */
+.zona-fija.compacto .bloque-res-h { padding: 18px 20px !important; gap: 12px !important; }
+.zona-fija.compacto .bloque-res-h p { display: block !important; }
+.zona-fija.compacto .bloque-res-h h3 { font-size: 17px !important; white-space: normal !important; }
+.zona-fija.compacto .bloque-res-h .ico-redondo { display: inline-flex !important; }
+.zona-fija.compacto .bloque-res-lista { max-height: 260px !important; }
+/* texto suelto dentro de las columnas (p. ej. el tipo de cita) también se oculta en el esqueleto */
+.lista-desp.hay-abierto .al-item:not(.abierto) .fila-desp > span:not(.al-acc) { color: transparent !important; }

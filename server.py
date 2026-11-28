@@ -1,0 +1,296 @@
+"""Servidor unificado Blissens Fusion (FastAPI + React dist/ + Blissens Plus IA & Semáforo).
+Listo para ejecutar localmente o en cualquier hosting con:
+    python server.py
+"""
+import os
+import sys
+from pathlib import Path
+
+os.environ.setdefault("MONGO_URI", "mongomock://")
+
+ROOT_DIR = Path(__file__).parent
+BACKEND_DIR = ROOT_DIR / "backend"
+DIST_DIR = ROOT_DIR / "dist"
+
+sys.path.insert(0, str(BACKEND_DIR))
+sys.path.insert(0, str(ROOT_DIR))
+
+from fastapi import Depends, HTTPException
+from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+import uvicorn
+
+from app.db import get_db
+from app.main import Contexto, app, personal
+import blissens_plus
+
+
+def _validar_rol_plus(ctx: Contexto):
+    roles = set(ctx.usuario.get("roles", []))
+    if not (roles & {"recepcionista", "admin_sede", "dueno"}):
+        raise HTTPException(403, "Solo disponible para Recepción y Administración")
+
+
+class PreguntaPlus(BaseModel):
+    pregunta: str
+
+
+@app.get("/api/plus/rol")
+def plus_rol(ctx: Contexto = Depends(personal)):
+    roles = set(ctx.usuario.get("roles", []))
+    return {
+        "permitido": bool(roles & {"recepcionista", "admin_sede", "dueno"}),
+        "roles": list(roles),
+    }
+
+
+@app.get("/api/plus/semaforo")
+def plus_semaforo(ctx: Contexto = Depends(personal)):
+    _validar_rol_plus(ctx)
+    return blissens_plus.calcular_semaforo_y_recuperable(get_db(), ctx.sede["_id"])
+
+
+@app.post("/api/plus/asistente")
+def plus_asistente(body: PreguntaPlus, ctx: Contexto = Depends(personal)):
+    _validar_rol_plus(ctx)
+    resp = blissens_plus.responder_asistente_plus(
+        body.pregunta, get_db(), ctx.sede["_id"], ctx.usuario.get("nombre", "")
+    )
+    return {"respuesta": resp}
+
+
+@app.get("/api/plus/exportar-semaforo")
+def plus_exportar_semaforo(ctx: Contexto = Depends(personal)):
+    _validar_rol_plus(ctx)
+    xlsx = blissens_plus.exportar_semaforo_excel(get_db(), ctx.sede["_id"])
+    return Response(
+        content=xlsx,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename=semaforo_{ctx.sede['_id']}.xlsx"},
+    )
+
+
+WIDGET_HTML = """
+<style>
+#blissens-plus-fab {
+  position: fixed; right: 22px; top: 50%; transform: translateY(-50%);
+  width: 56px; height: 56px; border-radius: 50%; z-index: 999999;
+  background: linear-gradient(135deg, #143D2B 0%, #2F6B4F 100%);
+  color: #F7F5F0; border: 2px solid #D9E4DC; font-size: 24px;
+  display: none; align-items: center; justify-content: center;
+  cursor: grab; box-shadow: 0 8px 24px rgba(20, 61, 43, 0.32); user-select: none;
+}
+#blissens-plus-fab:active { cursor: grabbing; }
+#blissens-plus-panel {
+  position: fixed; right: 88px; top: 50%; transform: translateY(-50%);
+  width: 380px; max-width: calc(100vw - 32px); max-height: 78vh;
+  background: #FAF8F4; color: #183024; border: 1px solid #D4DDD6;
+  border-radius: 16px; box-shadow: 0 16px 40px rgba(20, 61, 43, 0.22);
+  z-index: 99998; display: none; flex-direction: column; overflow: hidden;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+.bp-head { background: #143D2B; color: #F7F5F0; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
+.bp-tabs { display: flex; background: #EEF2EE; border-bottom: 1px solid #D4DDD6; }
+.bp-tab { flex: 1; padding: 9px; border: none; background: transparent; cursor: pointer; font-weight: 600; color: #355243; font-size: 13px; }
+.bp-tab.active { background: #FAF8F4; color: #143D2B; border-bottom: 2px solid #143D2B; }
+.bp-body { padding: 12px; overflow-y: auto; flex: 1; font-size: 13px; }
+.bp-chip { background: #E6EFE9; color: #143D2B; border: 1px solid #C6D8CC; border-radius: 999px; padding: 5px 10px; font-size: 12px; cursor: pointer; margin: 2px; }
+.bp-msg { background: #FFFFFF; border: 1px solid #E2E8E3; border-radius: 10px; padding: 9px 11px; margin: 8px 0; white-space: pre-line; line-height: 1.4; }
+.bp-btn { background: #143D2B; color: #F7F5F0; border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-weight: 600; }
+.bp-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.bp-kpi { background: #FFFFFF; border: 1px solid #E2E8E3; border-radius: 10px; padding: 8px; text-align: center; }
+</style>
+<div id="blissens-plus-fab" title="Asistente IA y Semáforo (arrastrable)">🤖</div>
+<div id="blissens-plus-panel">
+  <div class="bp-head">
+    <strong>✨ Blissens Plus · IA & Semáforo</strong>
+    <button id="bp-close" style="background:none;border:none;color:#F7F5F0;font-size:18px;cursor:pointer;">✕</button>
+  </div>
+  <div class="bp-tabs">
+    <button class="bp-tab active" data-tab="ia">✨ Asistente IA</button>
+    <button class="bp-tab" data-tab="sem">🚦 Semáforo & Excel</button>
+  </div>
+  <div class="bp-body" id="bp-tab-ia">
+    <div>
+      <button class="bp-chip" data-q="¿Cómo están las citas de hoy?">📅 Citas hoy</button>
+      <button class="bp-chip" data-q="¿Quiénes están en rojo?">🔴 Pacientes en rojo</button>
+      <button class="bp-chip" data-q="¿Cuánto ingreso podemos recuperar?">💰 Recuperable</button>
+    </div>
+    <div id="bp-chat-log"><div class="bp-msg">¡Hola! Pregúntame sobre citas, semáforo de riesgo o ingreso recuperable de esta sede.</div></div>
+    <form id="bp-ia-form" style="display:flex;gap:6px;margin-top:8px;">
+      <input id="bp-ia-input" type="text" placeholder="Escribe tu pregunta..." style="flex:1;padding:8px;border:1px solid #CBD5CE;border-radius:8px;" />
+      <button type="submit" class="bp-btn">Enviar</button>
+    </form>
+  </div>
+  <div class="bp-body" id="bp-tab-sem" style="display:none;">
+    <div id="bp-sem-content">Cargando semáforo...</div>
+  </div>
+</div>
+<script>
+(function() {
+  const fab = document.getElementById('blissens-plus-fab');
+  const panel = document.getElementById('blissens-plus-panel');
+  let lastToken = null;
+  let allowedForToken = false;
+
+  function getSesion() {
+    try { return JSON.parse(localStorage.getItem('blissens_sesion') || 'null'); } catch { return null; }
+  }
+  async function syncVisibility() {
+    const s = getSesion();
+    if (!s || !s.token) {
+      lastToken = null; allowedForToken = false;
+      fab.style.display = 'none'; panel.style.display = 'none';
+      return;
+    }
+    if (s.token !== lastToken) {
+      lastToken = s.token; allowedForToken = false;
+      try {
+        const r = await fetch('/api/plus/rol', {
+          headers: { Authorization: `Bearer ${s.token}`, 'X-Sede': s.sede || 'sede_poblado' }
+        });
+        if (r.ok) { const d = await r.json(); allowedForToken = Boolean(d.permitido); }
+      } catch {}
+    }
+    fab.style.display = allowedForToken ? 'flex' : 'none';
+    if (!allowedForToken) panel.style.display = 'none';
+  }
+  setInterval(syncVisibility, 600);
+  syncVisibility();
+
+  function clampPos() {
+    if (fab.style.left && fab.style.left !== 'auto') {
+      const l = parseFloat(fab.style.left), t = parseFloat(fab.style.top);
+      if (Number.isFinite(l) && Number.isFinite(t)) {
+        fab.style.left = Math.max(10, Math.min(window.innerWidth - 66, l)) + 'px';
+        fab.style.top = Math.max(10, Math.min(window.innerHeight - 66, t)) + 'px';
+      }
+    }
+  }
+  try {
+    const pos = JSON.parse(localStorage.getItem('blissens_jason_fab_pos') || 'null');
+    if (pos && typeof pos.left === 'number' && typeof pos.top === 'number') {
+      fab.style.left = Math.max(10, Math.min(window.innerWidth - 66, pos.left)) + 'px';
+      fab.style.top = Math.max(10, Math.min(window.innerHeight - 66, pos.top)) + 'px';
+      fab.style.right = 'auto'; fab.style.transform = 'none';
+    }
+  } catch {}
+  window.addEventListener('resize', clampPos);
+  window.addEventListener('keydown', (e) => {
+    if (e.altKey && e.key.toLowerCase() === 'i' && allowedForToken) {
+      panel.style.display = panel.style.display === 'flex' ? 'none' : 'flex';
+      if (panel.style.display === 'flex') cargarSemaforo();
+    }
+  });
+
+  let dragging = false, moved = false, sx = 0, sy = 0, ol = 0, ot = 0;
+  fab.addEventListener('mousedown', (e) => {
+    dragging = true; moved = false;
+    const r = fab.getBoundingClientRect();
+    sx = e.clientX; sy = e.clientY; ol = r.left; ot = r.top;
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!moved && Math.hypot(dx, dy) > 5) moved = true;
+    if (moved) {
+      fab.style.left = Math.max(6, Math.min(window.innerWidth - 62, ol + dx)) + 'px';
+      fab.style.top = Math.max(6, Math.min(window.innerHeight - 62, ot + dy)) + 'px';
+      fab.style.right = 'auto'; fab.style.transform = 'none';
+    }
+  });
+  document.addEventListener('mouseup', () => {
+    if (!dragging) return;
+    dragging = false;
+    if (moved) {
+      const r = fab.getBoundingClientRect();
+      localStorage.setItem('blissens_jason_fab_pos', JSON.stringify({ left: r.left, top: r.top }));
+    } else {
+      panel.style.display = panel.style.display === 'flex' ? 'none' : 'flex';
+      if (panel.style.display === 'flex') cargarSemaforo();
+    }
+  });
+  document.getElementById('bp-close').onclick = () => { panel.style.display = 'none'; };
+
+  document.querySelectorAll('.bp-tab').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.bp-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const t = btn.dataset.tab;
+      document.getElementById('bp-tab-ia').style.display = t === 'ia' ? 'block' : 'none';
+      document.getElementById('bp-tab-sem').style.display = t === 'sem' ? 'block' : 'none';
+      if (t === 'sem') cargarSemaforo();
+    };
+  });
+
+  async function preguntar(q) {
+    const s = getSesion();
+    if (!s) return;
+    const log = document.getElementById('bp-chat-log');
+    log.innerHTML += `<div class="bp-msg" style="background:#E6EFE9;"><strong>Tú:</strong> ${q}</div>`;
+    const r = await fetch('/api/plus/asistente', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.token}`, 'X-Sede': s.sede || 'sede_poblado' },
+      body: JSON.stringify({ pregunta: q })
+    });
+    const d = await r.json();
+    log.innerHTML += `<div class="bp-msg">${d.respuesta || 'Sin respuesta'}</div>`;
+    log.scrollTop = log.scrollHeight;
+  }
+  document.querySelectorAll('.bp-chip').forEach(c => { c.onclick = () => preguntar(c.dataset.q); });
+  document.getElementById('bp-ia-form').onsubmit = (e) => {
+    e.preventDefault();
+    const inp = document.getElementById('bp-ia-input');
+    if (inp.value.trim()) { preguntar(inp.value.trim()); inp.value = ''; }
+  };
+
+  async function cargarSemaforo() {
+    const s = getSesion();
+    if (!s) return;
+    const r = await fetch('/api/plus/semaforo', { headers: { Authorization: `Bearer ${s.token}`, 'X-Sede': s.sede || 'sede_poblado' } });
+    if (!r.ok) return;
+    const d = await r.json();
+    const box = document.getElementById('bp-sem-content');
+    const filas = d.top_riesgo.slice(0, 6).map(p =>
+      `<div style="padding:6px 0;border-bottom:1px solid #EAEAEA;"><strong>${p.semaforo} ${p.nombre}</strong> (${p.puntos} pts)<br><small style="color:#52665B;">${p.motivos}</small></div>`
+    ).join('');
+    box.innerHTML = `
+      <div class="bp-kpis">
+        <div class="bp-kpi"><div>🔴 Rojo</div><strong>${d.rojos}</strong></div>
+        <div class="bp-kpi"><div>🟡 Amarillo</div><strong>${d.amarillos}</strong></div>
+        <div class="bp-kpi"><div>🟢 Verde</div><strong>${d.verdes}</strong></div>
+      </div>
+      <div class="bp-msg">💰 <strong>Ingreso recuperable estimado:</strong> $${Number(d.ingreso_recuperable).toLocaleString('es-CO')} COP (${d.por_recuperar} pacientes)</div>
+      <button id="bp-dl-xlsx" class="bp-btn" style="width:100%;margin-bottom:8px;">📥 Descargar Semáforo (.xlsx)</button>
+      <div><strong>Top pacientes en riesgo:</strong>${filas}</div>
+    `;
+    document.getElementById('bp-dl-xlsx').onclick = async () => {
+      const resp = await fetch('/api/plus/exportar-semaforo', { headers: { Authorization: `Bearer ${s.token}`, 'X-Sede': s.sede || 'sede_poblado' } });
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `semaforo_${s.sede || 'blissens'}.xlsx`; a.click();
+    };
+  }
+})();
+</script>
+"""
+
+assets_dir = DIST_DIR / "assets"
+if assets_dir.exists():
+    app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+
+@app.get("/{full_path:path}")
+def servir_spa(full_path: str):
+    candidato = DIST_DIR / full_path
+    if full_path and candidato.is_file():
+        return FileResponse(str(candidato))
+    html = (DIST_DIR / "index.html").read_text(encoding="utf-8")
+    html = html.replace("</body>", f"{WIDGET_HTML}</body>")
+    return HTMLResponse(content=html, headers={"Cache-Control": "no-store"})
+
+
+if __name__ == "__main__":
+    port = int(os.getenv("PORT", "8503"))
+    uvicorn.run(app, host="0.0.0.0", port=port)

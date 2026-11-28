@@ -1,0 +1,66 @@
+/* ================================================================ v6: filtros con ícono (celular), filas en una línea, selector de estado */
+
+/* ---------- filtro con ícono */
+.filtro-btn { gap: 6px; max-width: 150px; }
+.filtro-btn .filtro-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filtro-btn.activo { border-color: var(--verde-600); color: var(--verde-800); background: var(--verde-50); }
+.filtro-menu .menu { min-width: 200px; }
+.filtro-menu .menu button.sel { color: var(--verde-800); font-weight: 600; }
+.solo-web-flex { }
+@media (max-width: 760px) {
+  .solo-web-flex { display: none !important; }
+  .der .solo-movil { display: inline-flex; }
+}
+
+/* ---------- Seguimiento de citas: flecha a la derecha */
+.res-seg { grid-template-columns: 10px minmax(0, 1fr) auto !important; }
+.res-seg .rs-ir { grid-column: 3; grid-row: 1 / span 2; color: var(--verde-700); align-self: center; transition: transform .15s; }
+.res-seg:hover .rs-ir { transform: translateX(3px); }
+.res-seg .rs-chips { grid-column: 2; grid-row: 2; }
+
+/* ---------- Seguimiento: motivo con punto (web) o botón de color con el día (celular) */
+.mot-pill { display: none; color: #fff; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.mot-web small { display: block; }
+@media (max-width: 760px) {
+  .seg-fila { grid-template-columns: minmax(0, 1fr) auto auto auto !important; align-items: center; }
+  .seg-fila > .sf-mot, .seg-fila > .sf-est { display: block !important; grid-column: auto !important; }
+  .seg-fila .mot-web { display: none; }
+  .seg-fila .mot-pill { display: inline-block; }
+  .seg-fila .sf-est .chip { font-size: 10.5px; padding: 2px 7px; }
+}
+
+/* ---------- Comunicación: una línea en celular; selector Por enviar · Enviados · Omitidos */
+.seg-estado button { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.seg-n { font-size: 11px; background: rgba(0, 0, 0, .06); border-radius: 999px; padding: 0 6px; }
+@media (max-width: 760px) {
+  .com-fila { grid-template-columns: minmax(0, 1fr) auto auto auto !important; align-items: center; }
+  .com-fila > .cf-cita, .com-fila > .cf-hora { display: block !important; grid-column: auto !important; font-size: 12px; color: var(--texto-2); white-space: nowrap; }
+  .com-fila > .cf-est { display: none !important; }
+  .agenda-cab .card-h:has(.seg-estado) { flex-wrap: wrap !important; }
+  .agenda-cab .card-h:has(.seg-estado) .der { width: 100% !important; margin-left: 0 !important; }
+  .seg-estado { width: 100%; }
+  .seg-estado button { flex: 1; justify-content: center; padding: 7px 6px; font-size: 12.5px; }
+}
+@media (max-width: 480px) {
+  .seg-fila, .com-fila { column-gap: 6px !important; }
+  .mot-pill { padding: 3px 7px; font-size: 10.5px; }
+}
+@media (max-width: 760px) {
+  /* ⌄ y ⋮ siempre al final de la fila */
+  .seg-fila .al-acc, .com-fila .al-acc { grid-column: auto !important; grid-row: auto !important; order: 99; }
+  /* Comunicación: Mañana y En 7 días en una sola línea */
+  .agenda-cab .filtros-chips:not(.solo-web-flex):has(.chip-filtro) { display: flex !important; flex-wrap: wrap; }
+  .solo-web-inline { display: none; }
+}
+@media (max-width: 480px) { .rs-chip { max-width: none !important; white-space: normal !important; } }
+
+/* ---------- Gestión de la cancelación / inasistencia */
+.modal-gestion .modal-b { max-height: 72vh; overflow-y: auto; overscroll-behavior: contain; gap: 20px; }
+.reag-opciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.reag-btn { border-color: var(--verde-600); color: var(--verde-800); background: var(--verde-50); }
+.reag-btn:hover { background: var(--verde-100); }
+@media (max-width: 760px) {
+  .modal-gestion { margin: 12px; border-radius: 16px; min-height: 0 !important; }
+  .velo:has(.modal-gestion) { padding: 12px 0; align-items: center; }
+  .reag-opciones .btn { width: 100%; justify-content: center; }
+}

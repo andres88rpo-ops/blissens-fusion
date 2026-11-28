@@ -1,0 +1,120 @@
+/* ================================================================ v4: scroll propio, columnas y responsive hasta 360 px */
+
+/* ancho mínimo: 360 px (el celular más común); por debajo se desplaza en vez de deformarse */
+body { min-width: 360px !important; }
+
+/* ---------- información desplegada con scroll propio: al llegar al final no salta al siguiente paciente */
+.panel-scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.al-item.abierto > .fila-desp { position: relative; z-index: 2; box-shadow: 0 6px 10px -8px rgba(20, 40, 30, .35); }
+
+/* ---------- web / celular: mostrar solo en uno */
+.solo-movil { display: none; }
+@media (max-width: 760px) {
+  .solo-movil { display: block; }
+  .solo-web { display: none; }
+}
+
+/* ---------- Inicio: bloques uno encima del otro; Seguimiento de citas en la columna derecha (web) */
+.bloques-res { grid-template-columns: 1fr !important; }
+.zona-fija.compacto .bloques-res { grid-template-columns: 1fr !important; }
+.res-seg { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 10px; background: #fff; border: 0; border-top: 1px solid var(--borde); cursor: pointer; color: var(--texto); }
+.res-seg:hover { background: var(--verde-50); }
+.rs-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rs-nom b { text-decoration: underline; text-decoration-color: transparent; }
+.res-seg:hover .rs-nom b { text-decoration-color: var(--verde-600); }
+.rs-chips { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
+.rs-chip { font-size: 10.5px; padding: 2px 7px; }
+.col .bloque-res .bloque-res-lista { max-height: 420px; }
+
+/* ---------- información del cliente: en web en una fila distribuida; en celular apilada */
+.info-pac { justify-content: space-between; }
+.info-pac dl { justify-content: space-between; flex: 1; }
+@media (max-width: 760px) {
+  .info-pac { flex-direction: column; align-items: stretch; gap: 10px; }
+  .info-pac dl { flex-direction: column; gap: 8px; }
+  .info-pac dl > div { flex-direction: row; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--borde); padding-bottom: 6px; }
+  .info-pac dd { margin: 0; text-align: right; }
+  .btn.ver-ficha { justify-content: center; }
+}
+
+/* ---------- detalle de la cita (Agenda): ventana centrada */
+.modal-detalle { width: 760px; }
+.modal-detalle .modal-b { max-height: 74vh; overflow-y: auto; overscroll-behavior: contain; }
+.modal-detalle .lt { padding: 0; }
+
+/* ---------- celular (hasta 760 px) */
+@media (max-width: 760px) {
+  .contenido { padding: 14px 12px 100px; }
+  .zona-fija { margin: 0 -12px 6px; padding-left: 12px; padding-right: 12px; }
+  /* tarjetas de números: pequeñas desde el inicio (número, comentario e ícono) */
+  .kpis, .kpis-8 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px; }
+  .kpi { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: 10px; row-gap: 0; padding: 10px; align-items: center; }
+  .kpi .top { display: contents; }
+  .kpi .ico { grid-column: 1; grid-row: 1 / span 2; width: 30px; height: 30px; }
+  .kpi b { grid-column: 2; grid-row: 1; font-size: 20px; margin: 0; line-height: 1.1; }
+  .kpi .kpi-t { grid-column: 2; grid-row: 2; font-size: 11.5px; color: var(--texto-2); }
+  .kpi small { grid-column: 1 / -1; grid-row: 3; font-size: 10.5px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  /* al hacer scroll se reducen aún más: una sola fila */
+  .zona-fija.compacto .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  .zona-fija.compacto .kpis-8 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  .zona-fija.compacto .kpi small { display: none; }
+  .modal-detalle { width: auto; margin: 12px; border-radius: 16px; min-height: 0 !important; }
+  .velo:has(.modal-detalle) { padding: 12px 0; align-items: center; }
+  .modal-detalle .modal-b { max-height: 78vh; }
+  .agenda-ctrl { flex-wrap: wrap !important; }
+  .agenda-ctrl h2 { flex: 1 1 auto; }
+  .agenda-ctrl .seg { width: 100%; }
+  .agenda-ctrl .seg button { flex: 1; }
+  .filtros { gap: 6px; }
+  .rs-chips { max-width: 55%; }
+}
+
+/* ---------- celular angosto (hasta 480 px) */
+@media (max-width: 480px) {
+  .topbar { padding: 0 10px; height: 60px; }
+  .usuario > div:first-child { display: none !important; }
+  .usuario { border-left: 0; padding-left: 0; gap: 4px; margin-left: auto; }
+  .zona-fija { top: 60px; }
+  .agenda-cab { top: calc(60px + var(--alto-fijo, 0px)); }
+  .ficha-cab { top: 60px; }
+  .sc-cab { top: 60px; }
+  .titulo h1 { font-size: 22px; }
+  .titulo p { font-size: 13px; }
+  .card-h { padding: 14px 12px; }
+  .al-fila, .pac-fila, .seg-fila, .com-fila { padding: 10px; column-gap: 8px; }
+  .al-fila { grid-template-columns: 46px minmax(0, 1fr) auto !important; }
+  .al-fila .al-pac b, .pf-nom b, .sf-pac b, .cf-pac b { font-size: 13px; }
+  .chip-filtro { font-size: 11px; padding: 4px 6px; }
+  .lt { padding: 4px 8px 12px; }
+  .lt-resumen > div { padding: 8px 10px; }
+  .lt-stat { min-width: calc(50% - 5px); }
+  .caso { padding: 8px; }
+  .caso-col { padding: 10px; }
+  .fab { right: 12px; bottom: 12px; height: 50px; padding: 0 16px; font-size: 14px; }
+  .opciones-msj { grid-template-columns: 1fr; }
+  .det-dl, .det-opciones { grid-template-columns: 1fr; }
+  .rs-chip { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .res-seg { grid-template-columns: 10px minmax(0, 1fr); }
+  .rs-chips { grid-column: 2; justify-content: flex-start; max-width: none; }
+  .sc-fila { grid-template-columns: 26px repeat(6, minmax(0, 1fr)); }
+  .sc-ev { font-size: 9px; }
+  .modal-h h2 { font-size: 17px; }
+  .login .marca { padding: 24px; }
+  .login .form { padding: 24px; }
+}
+
+/* Seguimiento de citas: nombre completo arriba y los seguimientos debajo */
+.res-seg { grid-template-columns: 10px minmax(0, 1fr) !important; row-gap: 4px; }
+.res-seg .rs-chips { grid-column: 2; justify-content: flex-start; max-width: none; }
+.res-seg .rs-nom { white-space: normal; }
+@media (max-width: 760px) {
+  .kpi .kpi-t { white-space: normal; line-height: 1.2; }
+  .zona-fija.compacto .kpi .kpi-t { white-space: nowrap; }
+}
+@media (max-width: 760px) {
+  .agenda-ctrl h2 { flex: 1 1 0 !important; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; }
+}
+/* con una ventana abierta, el botón flotante no estorba */
+body:has(.velo) .fab, body:has(.drawer) .fab { display: none; }
+@media (max-width: 760px) { .ficha-cab { margin-left: -12px !important; margin-right: -12px !important; padding-left: 12px; padding-right: 12px; } }
+@media (max-width: 480px) { .agenda-cab select.input { width: 116px !important; } .agenda-cab .card-h h3 { font-size: 16px; } }

@@ -1,0 +1,50 @@
+/* ================================================================ v9: perfil Especialista */
+
+/* ---------- atención del especialista (ficha) */
+.atencion { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; border-left: 4px solid var(--verde-700); }
+.atencion-h { display: flex; align-items: center; gap: 8px; color: var(--verde-800); flex-wrap: wrap; }
+.atencion-h h3 { font-size: 16px; }
+.atencion-cita { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--verde-50); border-radius: 10px; padding: 10px 12px; }
+.atencion-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+.nota-clinica { border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: #fff; }
+.nota-clinica.cierre { border-left: 3px solid var(--verde-600); }
+.nc-cab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nc-cab small { color: var(--texto-3); font-size: 11.5px; }
+.nc-cab .icon-btn { margin-left: auto; width: 26px; height: 26px; }
+.nc-texto { white-space: pre-wrap; font-size: 13.5px; }
+
+/* ---------- agenda: las citas de otros especialistas se ven más tenues */
+.ev.ajena { opacity: .38; }
+.ev.ajena:hover { opacity: .85; }
+
+/* ---------- rendimiento */
+.rend-mes { display: flex; align-items: center; gap: 6px; }
+.rend-mes b { min-width: 130px; text-align: center; }
+.rend-sedes { margin-bottom: 14px; }
+.rend-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.rend-met { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.rend-met small { color: var(--texto-2); font-size: 12.5px; }
+.rend-met b { font-size: 28px; color: var(--verde-900); line-height: 1.1; }
+.rend-dif { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 500; }
+.rend-dif.bien { color: var(--verde-700); }
+.rend-dif.mal { color: var(--rojo); }
+.rend-dif.igual { color: var(--texto-3); }
+.rend-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+.rend-card { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.rend-card h3 { font-size: 15px; color: var(--verde-900); }
+.rend-barra { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--gris-bg); }
+.rend-barra i { display: block; height: 100%; }
+.rend-leyenda { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 12.5px; }
+.rend-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.rend-leyenda small { color: var(--texto-3); }
+.rend-semanas { display: flex; align-items: flex-end; gap: 10px; height: 160px; padding-top: 8px; }
+.rs-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.rs-col i { display: block; width: 70%; max-width: 46px; background: var(--verde-600); border-radius: 6px 6px 2px 2px; min-height: 3px; }
+.rs-col small { font-size: 10.5px; color: var(--texto-3); white-space: nowrap; }
+.rs-n { font-size: 12px; font-weight: 600; color: var(--verde-800); }
+@media (max-width: 1100px) { .rend-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rend-dos { grid-template-columns: 1fr; } }
+@media (max-width: 480px) {
+  .rend-met b { font-size: 22px; }
+  .rend-mes b { min-width: 0; font-size: 13px; }
+  .rend-leyenda { grid-template-columns: 1fr; }
+}

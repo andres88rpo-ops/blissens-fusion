@@ -1,0 +1,60 @@
+/* ================================================================ v7: sin "baile" al hacer scroll, cerrar en rojo, buscador */
+
+/* el navegador no "corrige" el scroll cuando algo fijo cambia de tamaño (eso causaba saltos) */
+html, body { overflow-anchor: none; }
+
+/* encabezados de lista: mismo alto con y sin scroll (antes se ocultaban la descripción y las fichas) */
+.compacto-activo .agenda-cab .card-h p { display: block !important; }
+.compacto-activo .agenda-cab .card-h { padding-top: 18px !important; padding-bottom: 18px !important; }
+.compacto-activo .agenda-cab .filtros-chips { display: flex !important; }
+
+/* fichas arriba; al hacer scroll un solo botón en el mismo espacio */
+.filtros-caja { height: 46px; padding: 0 20px 12px; display: flex; align-items: center; overflow: hidden; }
+.filtros-caja .filtros-chips { padding: 0 !important; flex-wrap: nowrap !important; overflow: hidden; }
+.filtros-caja .chip-filtro { flex: none; }
+@media (max-width: 760px) { .filtros-caja { display: none !important; } }
+
+/* ---------- botón de cerrar del paciente abierto: rojo para que se vea cómo volver a cerrar */
+.al-toggle.on { background: var(--rojo) !important; color: #fff !important; box-shadow: 0 2px 8px rgba(178, 58, 46, .35); }
+.al-toggle.on:hover { background: #9b2f24 !important; }
+
+/* ---------- Pacientes: ⌄ y ⋮ al extremo derecho */
+.pac-fila .al-acc { grid-column: auto !important; grid-row: auto !important; order: 99; justify-self: end; }
+.pac-fila { grid-template-columns: minmax(0, 1.4fr) 52px minmax(0, 1.4fr) minmax(0, .9fr) auto !important; }
+@media (max-width: 760px) {
+  .pac-fila { grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr) auto !important; }
+}
+
+/* ---------- Seguimiento: fecha en texto normal con puntico del color del motivo (celular) */
+.mot-pill { display: none !important; }
+.mot-movil { display: none; font-size: 12px; color: var(--texto-2); white-space: nowrap; }
+.mot-movil .dot { width: 8px; height: 8px; margin-right: 4px; vertical-align: middle; }
+@media (max-width: 760px) {
+  .seg-fila .mot-movil { display: inline-flex; align-items: center; }
+}
+
+/* ---------- buscador: nombre y correo a la izquierda, celular a la derecha, en negrita */
+.busqueda-res .br-item { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.br-izq { display: flex; flex-direction: column; min-width: 0; }
+.br-izq b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.br-correo { font-size: 12px; color: var(--texto-2); }
+.br-tel { font-size: 12.5px; white-space: nowrap; color: var(--verde-800); }
+
+/* Pacientes en celular: buscador visible en el encabezado fijo y ES/EN en cada fila */
+@media (max-width: 760px) {
+  .pac-cab .buscador { display: flex !important; flex: 1; min-width: 0; max-width: none !important; }
+  .pac-cab .btn.primario { flex: none; }
+  .pac-fila > .pf-idi { display: block !important; }
+  .pac-fila .chips-pac .chip { white-space: normal; text-align: left; }
+}
+@media (max-width: 480px) {
+  .pac-cab .btn.primario .lucide + * , .pac-cab .btn.primario { font-size: 12.5px; }
+}
+@media (max-width: 480px) {
+  .pac-cab .txt-btn { display: none; }
+  .pac-cab .btn.primario { padding: 0 10px; }
+  .pac-cab .card-h .der { flex: none; }
+}
+
+/* al compactar, la caja de fichas se colapsa (su alto lo compensa la zona fija) y el botón va a la derecha */
+.filtros-caja.colapsada { height: 0 !important; padding: 0 !important; }

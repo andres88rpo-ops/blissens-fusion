@@ -1,0 +1,68 @@
+/* ================================================================ v5: títulos de página fijos, columna derecha fija, tarjetas pequeñas */
+
+:root { --top-barra: 72px; --alto-titulo: 54px; }
+@media (max-width: 480px) { :root { --top-barra: 60px; --alto-titulo: 48px; } }
+
+/* ---------- título de cada sección (Citas del día, Agenda, Pacientes, Seguimiento, Comunicación): fijo, sin descripción */
+.titulo.titulo-fijo {
+  position: sticky; top: var(--top-barra); z-index: 19; background: var(--fondo);
+  height: var(--alto-titulo); margin: 0 0 8px; display: flex; align-items: center; flex-direction: row !important; gap: 12px;
+}
+.titulo.titulo-fijo h1 { margin: 0; font-size: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.titulo.titulo-fijo .acciones { margin-left: auto !important; width: auto; }
+.titulo.titulo-fijo .acciones .btn { flex: none !important; }
+.zona-fija { top: calc(var(--top-barra) + var(--alto-titulo)) !important; }
+.agenda-cab { top: calc(var(--top-barra) + var(--alto-titulo) + var(--alto-fijo, 0px)) !important; }
+.sc-cab { top: calc(var(--top-barra) + var(--alto-titulo)) !important; }
+@media (max-width: 760px) {
+  .titulo.titulo-fijo { margin: 0 -12px 6px; padding: 0 12px; }
+  .titulo.titulo-fijo h1 { font-size: 22px; }
+  .titulo.titulo-fijo .acciones .btn { height: 34px; padding: 0 10px; font-size: 12.5px; }
+}
+
+/* ---------- Inicio web: columna derecha fija (Seguimiento de citas + WhatsApp + eslogan) */
+.col-fija { position: sticky; top: calc(var(--top-barra) + var(--alto-titulo) + var(--alto-fijo, 0px) + 6px); align-self: start; max-height: calc(100vh - var(--top-barra) - var(--alto-titulo) - var(--alto-fijo, 0px) - 16px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.col-fija .bloque-res-lista { max-height: 300px; }
+.eslogan { margin: 4px 0 0; text-align: center; font-size: 20px; font-weight: 300; color: var(--verde-700); letter-spacing: .01em; font-style: italic; }
+@media (max-width: 1200px) { .col-fija { position: static; max-height: none; overflow: visible; } }
+
+/* ---------- tarjetas de números pequeñas (web al hacer scroll · celular siempre): punto/ícono, número y porcentaje */
+.kpi-pct { white-space: nowrap; }
+.zona-fija.compacto .kpi .kpi-t, .zona-fija.compacto .kpi small { display: none !important; }
+.zona-fija.compacto .kpi { display: flex !important; align-items: center; justify-content: center; gap: 8px; padding: 8px 10px !important; }
+.zona-fija.compacto .kpi .top { display: contents; }
+.zona-fija.compacto .kpi .ico { display: grid !important; width: 26px; height: 26px; order: 0; }
+.zona-fija.compacto .kpi b { font-size: 18px !important; margin: 0 !important; order: 1; }
+@media (max-width: 760px) {
+  .kpis, .kpis-8, .zona-fija.compacto .kpis, .zona-fija.compacto .kpis-8 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; }
+  .kpi { display: flex !important; flex-direction: row; align-items: center; justify-content: center; gap: 6px; padding: 8px 6px !important; }
+  .kpi .top { display: contents; }
+  .kpi .kpi-t, .kpi small { display: none !important; }
+  .kpi .ico { display: grid !important; width: 22px; height: 22px; flex: none; }
+  .kpi b { font-size: 17px !important; margin: 0 !important; display: flex; align-items: baseline; gap: 3px; }
+  .kpi-pct { font-size: 10.5px !important; margin-left: 0 !important; }
+}
+
+/* ---------- información del cliente en tres espacios */
+.info-pac { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.info-pac dl { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px 24px !important; }
+.info-pac dl > div { flex-direction: column !important; border: 0 !important; padding: 0 !important; }
+.info-pac dd { text-align: left !important; margin: 2px 0 0 !important; }
+@media (max-width: 760px) {
+  .info-pac { grid-template-columns: 1fr; }
+  .btn.ver-ficha { width: 100%; }
+}
+
+/* ---------- Pacientes: nombre/celular · idioma · estados · (próxima cita en web) · ⌄ ⋮ */
+.pac-fila { grid-template-columns: minmax(0, 1.4fr) 52px minmax(0, 1.4fr) minmax(0, .9fr) auto !important; }
+@media (max-width: 760px) {
+  .pac-fila { grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr) auto !important; }
+  .pac-fila > .pf-est { grid-column: auto !important; }
+  .pac-fila > .pf-prox { display: none !important; }
+}
+/* sin franja entre la zona fija y el título de la lista */
+.zona-fija { padding-bottom: 14px !important; }
+.zona-fija.compacto { padding-bottom: 8px !important; }
+@media (max-width: 480px) {
+  .agenda-cab .chip-filtro { white-space: normal; line-height: 1.2; text-align: left; min-height: 30px; }
+}

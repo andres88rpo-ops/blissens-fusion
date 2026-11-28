@@ -1,0 +1,51 @@
+/* ================================================================ v8: ingreso con tres caminos y portal del paciente */
+
+/* ---------- ingreso */
+.login-t { font-size: 26px; color: var(--verde-900); margin: 2px 0 6px; }
+.camino { align-items: center; }
+.camino-ico { width: 42px; height: 42px; border-radius: 12px; background: var(--verde-100); color: var(--verde-700); display: grid; place-items: center; flex: none; }
+.camino > div { flex: 1; }
+.camino-ir { color: var(--verde-700); flex: none; transition: transform .15s; }
+.camino:hover .camino-ir { transform: translateX(3px); }
+.volver { align-self: flex-start; padding: 0 !important; height: 30px; }
+.login-form { display: flex; flex-direction: column; gap: 14px; }
+.input-ico { position: relative; }
+.input-ico svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--texto-3); }
+.input-ico .input { padding-left: 36px; }
+.sedes-login { display: flex; flex-direction: column; gap: 8px; }
+
+/* ---------- portal del paciente */
+.portal { min-height: 100vh; background: var(--fondo); display: flex; flex-direction: column; }
+.portal-top { background: var(--verde-900); color: #fff; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; }
+.portal-top .logo b { font-size: 18px; }
+.portal-salir { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .25); color: #fff; }
+.portal-salir:hover { background: rgba(255, 255, 255, .2); }
+.portal-main { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+.portal-card { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.portal-t { font-size: 24px; color: var(--verde-900); margin: 0; }
+.portal-form { display: flex; flex-direction: column; gap: 12px; }
+.portal-sep { display: flex; align-items: center; gap: 10px; color: var(--texto-3); font-size: 12.5px; margin-top: 6px; }
+.portal-sep::before, .portal-sep::after { content: ""; flex: 1; height: 1px; background: var(--borde); }
+.portal-nuevo { justify-content: center; border-color: var(--verde-600); color: var(--verde-800); background: #fff; }
+.portal-aviso { align-items: flex-start; }
+.portal-hola p { margin: 4px 0 0; }
+.portal-cita { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; border-left: 4px solid var(--verde-600); }
+.pc-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.pc-fecha { font-size: 17px; font-weight: 600; color: var(--verde-900); }
+.pc-hora { font-size: 15px; color: var(--texto-2); margin-top: 2px; }
+.pc-datos { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; color: var(--texto-2); }
+.pc-datos span { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.pc-datos a { color: var(--verde-700); font-weight: 500; }
+.pc-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.pc-acciones .btn { flex: 1 1 auto; justify-content: center; }
+.pc-panel { display: flex; flex-direction: column; gap: 10px; background: var(--verde-50); border-radius: 10px; padding: 12px; }
+.pc-dias { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.pc-dias .chip-filtro { flex: none; }
+.pc-horas { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.pc-ok { display: flex; gap: 6px; align-items: center; color: var(--verde-700); font-size: 13px; }
+.portal-pie { text-align: center; color: var(--texto-3); font-size: 12px; padding: 16px; }
+@media (max-width: 480px) {
+  .portal-main { padding: 16px 12px 32px; }
+  .portal-t { font-size: 21px; }
+  .pc-acciones .btn { width: 100%; }
+}
