@@ -280,7 +280,7 @@ body { background: #FDF8FC !important; color: #2B2238 !important; }
   }
   const BLISSENS_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="42" height="42" style="flex-shrink:0;filter:drop-shadow(0 3px 8px rgba(139,92,246,0.28));"><defs><linearGradient id="bpRing" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#C4B5FD"/><stop offset="50%" stop-color="#F472B6"/><stop offset="100%" stop-color="#93C5FD"/></linearGradient><linearGradient id="bpLet" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#7C3AED"/><stop offset="50%" stop-color="#DB2777"/><stop offset="100%" stop-color="#2563EB"/></linearGradient></defs><circle cx="100" cy="100" r="94" fill="#FFF9FC" stroke="url(#bpRing)" stroke-width="6"/><circle cx="100" cy="100" r="83" fill="none" stroke="url(#bpRing)" stroke-width="2" stroke-opacity="0.55"/><text x="86" y="102" text-anchor="middle" font-family="Georgia, serif" font-size="78" fill="url(#bpLet)">B</text><text x="112" y="144" text-anchor="middle" font-family="Georgia, serif" font-size="78" fill="url(#bpLet)">S</text></svg>`;
   function inyectarLogo() {
-    document.querySelectorAll('.logo, .marca, .login-marca').forEach((el) => {
+    document.querySelectorAll('.logo, .login-marca').forEach((el) => {
       if (el.querySelector('.bp-svg-logo')) return;
       const wrap = document.createElement('div');
       wrap.className = 'bp-svg-logo';
