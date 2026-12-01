@@ -329,17 +329,17 @@ body { background: #FDF8FC !important; color: #2B2238 !important; }
       </div>
       <div id="bp-book-box" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #EBDDF5;">
         <div style="font-weight:700;color:#5B21B6;margin-bottom:8px;">🗓️ Agenda tu cita directo (fecha, servicio y especialista)</div>
-        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px;">
-          <select id="bp-b-sede" style="padding:7px;border:1px solid #D8C2EC;border-radius:8px;"></select>
-          <select id="bp-b-srv" style="padding:7px;border:1px solid #D8C2EC;border-radius:8px;"></select>
-          <select id="bp-b-esp" style="padding:7px;border:1px solid #D8C2EC;border-radius:8px;"></select>
-          <input id="bp-b-fecha" type="date" style="padding:7px;border:1px solid #D8C2EC;border-radius:8px;" />
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px;">
+          <select id="bp-b-sede" style="width:100%;min-width:0;box-sizing:border-box;padding:7px;border:1px solid #D8C2EC;border-radius:8px;"></select>
+          <select id="bp-b-srv" style="width:100%;min-width:0;box-sizing:border-box;padding:7px;border:1px solid #D8C2EC;border-radius:8px;"></select>
+          <select id="bp-b-esp" style="width:100%;min-width:0;box-sizing:border-box;padding:7px;border:1px solid #D8C2EC;border-radius:8px;"></select>
+          <input id="bp-b-fecha" type="date" style="width:100%;min-width:0;box-sizing:border-box;padding:7px;border:1px solid #D8C2EC;border-radius:8px;" />
         </div>
         <div id="bp-b-horas" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;">
-          <input id="bp-b-ced" placeholder="Cédula" style="padding:7px;border:1px solid #D8C2EC;border-radius:8px;" />
-          <input id="bp-b-nom" placeholder="Nombre completo" style="padding:7px;border:1px solid #D8C2EC;border-radius:8px;" />
-          <input id="bp-b-tel" placeholder="Celular / WhatsApp" style="padding:7px;border:1px solid #D8C2EC;border-radius:8px;" />
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px;">
+          <input id="bp-b-ced" placeholder="Cédula" style="width:100%;min-width:0;box-sizing:border-box;padding:7px;border:1px solid #D8C2EC;border-radius:8px;" />
+          <input id="bp-b-nom" placeholder="Nombre completo" style="width:100%;min-width:0;box-sizing:border-box;padding:7px;border:1px solid #D8C2EC;border-radius:8px;" />
+          <input id="bp-b-tel" placeholder="Celular / WhatsApp" style="width:100%;min-width:0;box-sizing:border-box;padding:7px;border:1px solid #D8C2EC;border-radius:8px;" />
         </div>
         <button id="bp-b-submit" type="button" class="bp-btn" style="width:100%;">✅ Confirmar y agendar cita</button>
         <div id="bp-b-msg" style="margin-top:8px;"></div>
