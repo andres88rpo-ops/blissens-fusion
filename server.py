@@ -110,41 +110,80 @@ def plus_exportar_semaforo(ctx: Contexto = Depends(personal)):
 
 WIDGET_HTML = """
 <style>
+:root {
+  --verde-900: #5B21B6 !important;
+  --verde-800: #6D28D9 !important;
+  --verde-700: #7C3AED !important;
+  --verde-600: #8B5CF6 !important;
+  --verde-100: #F3EBF9 !important;
+  --verde-50: #FAF5FF !important;
+  --fondo: #FDF8FC !important;
+  --tarjeta: #FFFFFF !important;
+  --borde: #EBDDF5 !important;
+  --borde-fuerte: #D8C2EC !important;
+  --texto: #2B2238 !important;
+  --texto-2: #6D597A !important;
+  --texto-3: #9683A6 !important;
+}
+body { background: #FDF8FC !important; color: #2B2238 !important; }
+.sidebar {
+  background: linear-gradient(180deg, #4C1D95 0%, #6D28D9 65%, #7C3AED 100%) !important;
+  color: #F5F0FF !important;
+}
+.sidebar .nav a.activo {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #FFFFFF !important;
+}
+.sidebar .sede-card {
+  background: rgba(255, 255, 255, 0.11) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+.sidebar .logo b {
+  background: linear-gradient(135deg, #FDE7F3 0%, #DDD6FE 55%, #BFDBFE 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.topbar { background: rgba(255, 255, 255, 0.88) !important; border-bottom-color: #EBDDF5 !important; backdrop-filter: blur(8px); }
+.card, .kpi, .panel { border-color: #EBDDF5 !important; box-shadow: 0 4px 16px rgba(139, 92, 246, 0.06) !important; }
+.btn.primario, .fab-nueva, .pildora.activo, .chip.activo {
+  background: linear-gradient(135deg, #7C3AED 0%, #EC4899 100%) !important;
+  border-color: transparent !important;
+  color: #FFFFFF !important;
+}
 #blissens-plus-fab {
   position: fixed; right: 22px; top: 50%; transform: translateY(-50%);
   width: 56px; height: 56px; border-radius: 50%; z-index: 999999;
-  background: linear-gradient(135deg, #143D2B 0%, #2F6B4F 100%);
-  color: #F7F5F0; border: 2px solid #D9E4DC; font-size: 24px;
+  background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%);
+  color: #FFFFFF; border: 2px solid #F3EBF9; font-size: 24px;
   display: none; align-items: center; justify-content: center;
-  cursor: grab; box-shadow: 0 8px 24px rgba(20, 61, 43, 0.32); user-select: none;
+  cursor: grab; box-shadow: 0 8px 24px rgba(139, 92, 246, 0.35); user-select: none;
 }
 #blissens-plus-fab:active { cursor: grabbing; }
 #blissens-plus-panel {
   position: fixed; right: 88px; top: 50%; transform: translateY(-50%);
   width: 380px; max-width: calc(100vw - 32px); max-height: 78vh;
-  background: #FAF8F4; color: #183024; border: 1px solid #D4DDD6;
-  border-radius: 16px; box-shadow: 0 16px 40px rgba(20, 61, 43, 0.22);
+  background: #FDF8FC; color: #2B2238; border: 1px solid #E4D4F4;
+  border-radius: 16px; box-shadow: 0 16px 40px rgba(91, 33, 182, 0.22);
   z-index: 99998; display: none; flex-direction: column; overflow: hidden;
   font-family: system-ui, -apple-system, sans-serif;
 }
-.bp-head { background: #143D2B; color: #F7F5F0; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
-.bp-tabs { display: flex; background: #EEF2EE; border-bottom: 1px solid #D4DDD6; }
-.bp-tab { flex: 1; padding: 9px; border: none; background: transparent; cursor: pointer; font-weight: 600; color: #355243; font-size: 13px; }
-.bp-tab.active { background: #FAF8F4; color: #143D2B; border-bottom: 2px solid #143D2B; }
+.bp-head { background: linear-gradient(135deg, #5B21B6 0%, #9D174D 100%); color: #FFFFFF; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
+.bp-tabs { display: flex; background: #F3EBF9; border-bottom: 1px solid #E4D4F4; }
+.bp-tab { flex: 1; padding: 9px; border: none; background: transparent; cursor: pointer; font-weight: 600; color: #6D597A; font-size: 13px; }
+.bp-tab.active { background: #FDF8FC; color: #5B21B6; border-bottom: 2px solid #8B5CF6; }
 .bp-body { padding: 12px; overflow-y: auto; flex: 1; font-size: 13px; }
-.bp-chip { background: #E6EFE9; color: #143D2B; border: 1px solid #C6D8CC; border-radius: 999px; padding: 5px 10px; font-size: 12px; cursor: pointer; margin: 2px; }
-.bp-msg { background: #FFFFFF; border: 1px solid #E2E8E3; border-radius: 10px; padding: 9px 11px; margin: 8px 0; white-space: pre-line; line-height: 1.4; }
-.bp-btn { background: #143D2B; color: #F7F5F0; border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-weight: 600; }
+.bp-chip { background: #F3EBF9; color: #5B21B6; border: 1px solid #DFC9F5; border-radius: 999px; padding: 5px 10px; font-size: 12px; cursor: pointer; margin: 2px; }
+.bp-msg { background: #FFFFFF; border: 1px solid #EBDDF5; border-radius: 10px; padding: 9px 11px; margin: 8px 0; white-space: pre-line; line-height: 1.4; }
+.bp-btn { background: linear-gradient(135deg, #7C3AED 0%, #EC4899 100%); color: #FFFFFF; border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-weight: 600; }
 .bp-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-.bp-kpi { background: #FFFFFF; border: 1px solid #E2E8E3; border-radius: 10px; padding: 8px; text-align: center; }
+.bp-kpi { background: #FFFFFF; border: 1px solid #EBDDF5; border-radius: 10px; padding: 8px; text-align: center; }
 #blissens-plus-top-btn {
   display: none; align-items: center; gap: 6px; margin: 0 0 12px 0;
-  background: linear-gradient(135deg, #143D2B 0%, #2F6B4F 100%);
-  color: #F7F5F0; border: 1px solid #D9E4DC; border-radius: 10px;
+  background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%);
+  color: #FFFFFF; border: 1px solid #F3EBF9; border-radius: 10px;
   padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
-  box-shadow: 0 4px 12px rgba(20, 61, 43, 0.16); font-family: system-ui, -apple-system, sans-serif;
+  box-shadow: 0 4px 14px rgba(139, 92, 246, 0.24); font-family: system-ui, -apple-system, sans-serif;
 }
-#blissens-plus-top-btn:hover { filter: brightness(1.08); }
+#blissens-plus-top-btn:hover { filter: brightness(1.06); }
 </style>
 <button id="blissens-plus-top-btn" title="Organizar y llenar la agenda del día con Piloto Automático">⚡ Organizar agenda del día</button>
 <div id="blissens-plus-fab" title="Asistente IA y Semáforo (arrastrable)">🤖</div>
