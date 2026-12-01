@@ -293,8 +293,29 @@ body { background: #FDF8FC !important; color: #2B2238 !important; }
       el.appendChild(wrap);
     });
   }
-  setInterval(() => { inyectarLogo(); syncVisibility(); }, 600);
+  function inyectarContacto() {
+    const target = document.querySelector('.login-der, .portal-pie, main .contenido');
+    if (!target || document.getElementById('bp-contact-card')) return;
+    const card = document.createElement('div');
+    card.id = 'bp-contact-card';
+    card.style.cssText = 'margin:18px auto 0;max-width:680px;background:#FFFFFF;border:1px solid #EBDDF5;border-radius:14px;padding:14px 16px;box-shadow:0 4px 16px rgba(139,92,246,0.06);font-size:13px;color:#2B2238;';
+    card.innerHTML = `
+      <div style="font-weight:700;color:#5B21B6;margin-bottom:6px;">📍 Blissens Odontología · Tu futura sonrisa</div>
+      <div style="color:#6D597A;margin-bottom:10px;line-height:1.45;">
+        <strong>Equipo médico:</strong> Drs. Sara López y Juan M. Olarte<br>
+        <strong>Dirección:</strong> Cra. 25 # 1A Sur 45, C.C. El Tesoro, Torre Médica 2, Cons. 1156 · Medellín
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <a href="https://maps.google.com/?q=CC+El+Tesoro+Torre+Medica+2+Medellin" target="_blank" rel="noopener" style="background:#F3EBF9;color:#5B21B6;border:1px solid #DFC9F5;border-radius:999px;padding:6px 12px;text-decoration:none;font-weight:600;font-size:12px;">🗺️ Google Maps</a>
+        <a href="https://www.instagram.com/blissens.odontologia/" target="_blank" rel="noopener" style="background:#FDF2F8;color:#9D174D;border:1px solid #FBCFE8;border-radius:999px;padding:6px 12px;text-decoration:none;font-weight:600;font-size:12px;">📸 Instagram @blissens.odontologia</a>
+        <a href="https://open.spotify.com/show/2zGI75V8Vhor9gle" target="_blank" rel="noopener" style="background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;border-radius:999px;padding:6px 12px;text-decoration:none;font-weight:600;font-size:12px;">🎧 Podcast B Talks (Spotify)</a>
+      </div>
+    `;
+    target.appendChild(card);
+  }
+  setInterval(() => { inyectarLogo(); inyectarContacto(); syncVisibility(); }, 600);
   inyectarLogo();
+  inyectarContacto();
   syncVisibility();
 
   function clampPos() {
