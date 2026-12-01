@@ -294,11 +294,17 @@ body { background: #FDF8FC !important; color: #2B2238 !important; }
     });
   }
   function inyectarContacto() {
-    const target = document.querySelector('.login .form, .portal-pie, main .contenido');
-    if (!target || document.getElementById('bp-contact-card')) return;
+    const enPaciente = window.location.pathname.startsWith('/paciente');
+    const prev = document.getElementById('bp-contact-card');
+    if (!enPaciente) {
+      if (prev) prev.remove();
+      return;
+    }
+    const target = document.querySelector('main');
+    if (!target || prev) return;
     const card = document.createElement('div');
     card.id = 'bp-contact-card';
-    card.style.cssText = 'margin:18px auto 0;max-width:680px;background:#FFFFFF;border:1px solid #EBDDF5;border-radius:14px;padding:14px 16px;box-shadow:0 4px 16px rgba(139,92,246,0.06);font-size:13px;color:#2B2238;';
+    card.style.cssText = 'margin:0 auto 18px;max-width:560px;width:100%;background:#FFFFFF;border:1px solid #EBDDF5;border-radius:14px;padding:14px 16px;box-shadow:0 4px 16px rgba(139,92,246,0.06);font-size:13px;color:#2B2238;';
     card.innerHTML = `
       <div style="font-weight:700;color:#5B21B6;margin-bottom:6px;">📍 Blissens Odontología · Tu futura sonrisa</div>
       <div style="color:#6D597A;margin-bottom:10px;line-height:1.45;">
@@ -311,7 +317,7 @@ body { background: #FDF8FC !important; color: #2B2238 !important; }
         <a href="https://open.spotify.com/show/2zGI75V8Vhor9gle" target="_blank" rel="noopener" style="background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;border-radius:999px;padding:6px 12px;text-decoration:none;font-weight:600;font-size:12px;">🎧 Podcast B Talks (Spotify)</a>
       </div>
     `;
-    target.appendChild(card);
+    target.insertBefore(card, target.firstChild);
   }
   setInterval(() => { inyectarLogo(); inyectarContacto(); syncVisibility(); }, 600);
   inyectarLogo();
