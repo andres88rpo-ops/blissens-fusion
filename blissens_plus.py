@@ -469,3 +469,125 @@ def procesar_respuesta_paciente(db, cita_id: str, accion: str):
         "mensaje": f"Cita {cita_id} de {pac['nombre']} cancelada.",
         "reasignada": reasignada,
     }
+
+
+def portal_catalogo(db, sede_id: str = "sede_poblado", fecha_str: str = None, especialista_id: str = None):
+    """Devuelve sedes, especialistas, servicios y horas disponibles para el agendamiento en línea del paciente."""
+    hoy_dt = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    dia_dt = datetime.fromisoformat(fecha_str) if fecha_str else hoy_dt
+    while dia_dt.weekday() >= 5:
+        dia_dt += timedelta(days=1)
+    dia_iso = dia_dt.strftime("%Y-%m-%d")
+
+    sedes = [{"id": s["_id"], "nombre": s["nombre"]} for s in db.sedes.find({})]
+    if not any(s["id"] == sede_id for s in sedes) and sedes:
+        sede_id = sedes[0]["id"]
+
+    especialistas = [
+        {"id": u["_id"], "nombre": u["nombre"]}
+        for u in db.usuarios.find({"sedes": sede_id, "roles": "especialista", "activo": True})
+    ]
+    if not especialista_id and especialistas:
+        especialista_id = especialistas[0]["id"]
+
+    servicios = [t["nombre"] for t in db.tratamientos.find({"activo": True}).sort("orden", 1)]
+    if not servicios:
+        servicios = [
+            "Valoración / revisión inicial",
+            "Higiene oral / limpieza (profilaxis)",
+            "Control de ortodoncia",
+            "Blanqueamiento dental",
+        ]
+
+    ocupadas = {
+        c["inicio"][11:16]
+        for c in db.citas.find({
+            "sede_id": sede_id,
+            "especialista_id": especialista_id,
+            "inicio": {"$regex": f"^{dia_iso}"},
+            "estado": {"$nin": ["cancelada", "no_asistio"]},
+        })
+    }
+    horas_libres = []
+    for h in range(8, 17):
+        for m in (0, 30):
+            if h == 12:
+                continue
+            hhmm = f"{h:02d}:{m:02d}"
+            if hhmm not in ocupadas:
+                horas_libres.append(hhmm)
+
+    return {
+        "sede_id": sede_id,
+        "fecha": dia_iso,
+        "especialista_id": especialista_id,
+        "sedes": sedes,
+        "especialistas": especialistas,
+        "servicios": servicios,
+        "horas_libres": horas_libres,
+    }
+
+
+def portal_agendar(db, data: dict):
+    """Registra una cita en línea directamente desde el portal del paciente."""
+    cedula = str(data.get("cedula", "")).strip()
+    nombre = str(data.get("nombre", "")).strip()
+    telefono = str(data.get("telefono", "")).strip()
+    correo = str(data.get("correo", "")).strip()
+    sede_id = str(data.get("sede_id", "sede_poblado")).strip() or "sede_poblado"
+    servicio = str(data.get("servicio", "Valoración")).strip() or "Valoración"
+    especialista_id = str(data.get("especialista_id", "")).strip()
+    fecha = str(data.get("fecha", "")).strip()
+    hora = str(data.get("hora", "")).strip()
+
+    if not cedula or not nombre or not telefono or not fecha or not hora:
+        return {"ok": False, "mensaje": "Completa cédula, nombre, celular, fecha y hora."}
+
+    pac = db.pacientes.find_one({"documento": cedula})
+    if not pac:
+        pid = f"p_{uuid.uuid4().hex[:8]}"
+        pac = {
+            "_id": pid,
+            "sede_id": sede_id,
+            "documento": cedula,
+            "nombre": nombre,
+            "telefono": telefono,
+            "correo": correo,
+            "idioma": "es",
+            "creado": datetime.now().strftime("%Y-%m-%dT%H:%M"),
+        }
+        db.pacientes.insert_one(pac)
+    else:
+        pid = pac["_id"]
+
+    esp = db.usuarios.find_one({"_id": especialista_id}) or db.usuarios.find_one({"sedes": sede_id, "roles": "especialista"})
+    if not esp:
+        return {"ok": False, "mensaje": "No hay especialistas disponibles en esta sede."}
+
+    ini = datetime.fromisoformat(f"{fecha}T{hora}")
+    fin = ini + timedelta(minutes=30)
+
+    cons_docs = list(db.consultorios.find({"sede_id": sede_id})) or [{"_id": "cons_1"}]
+    cons_id = cons_docs[0]["_id"]
+    for c_doc in cons_docs:
+        choque = db.citas.find_one({
+            "sede_id": sede_id,
+            "consultorio_id": c_doc["_id"],
+            "inicio": ini.strftime("%Y-%m-%dT%H:%M"),
+            "estado": {"$nin": ["cancelada", "no_asistio"]},
+        })
+        if not choque:
+            cons_id = c_doc["_id"]
+            break
+
+    cid = _insertar_cita_mongo(db, sede_id, pid, esp, cons_id, ini, fin, servicio, "Agendada en línea por el paciente")
+    db.citas.update_one({"_id": cid}, {"$set": {"estado": "por_confirmar"}})
+    return {
+        "ok": True,
+        "cita_id": cid,
+        "hora": hora,
+        "fecha": fecha,
+        "especialista": esp["nombre"],
+        "consultorio": cons_id,
+        "mensaje": f"¡Cita #{cid} agendada para el {fecha} a las {hora} con {esp['nombre']}! Puedes consultarla ya mismo con tu cédula ({cedula}) y los últimos 4 dígitos de tu celular.",
+    }

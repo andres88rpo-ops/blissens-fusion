@@ -97,6 +97,16 @@ def plus_responder_paciente(cita_id: str, accion: str = "confirmar", json: int =
     )
 
 
+@app.get("/api/plus/portal-catalogo")
+def plus_portal_catalogo(sede_id: str = "sede_poblado", fecha: str = "", especialista_id: str = ""):
+    return blissens_plus.portal_catalogo(get_db(), sede_id, fecha or None, especialista_id or None)
+
+
+@app.post("/api/plus/portal-agendar")
+def plus_portal_agendar(data: dict):
+    return blissens_plus.portal_agendar(get_db(), data)
+
+
 @app.get("/api/plus/exportar-semaforo")
 def plus_exportar_semaforo(ctx: Contexto = Depends(personal)):
     _validar_rol_plus(ctx)
@@ -311,13 +321,100 @@ body { background: #FDF8FC !important; color: #2B2238 !important; }
         <strong>Equipo médico:</strong> Drs. Sara López y Juan M. Olarte<br>
         <strong>Dirección:</strong> Cra. 25 # 1A Sur 45, C.C. El Tesoro, Torre Médica 2, Cons. 1156 · Medellín
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
         <a href="https://maps.google.com/?q=CC+El+Tesoro+Torre+Medica+2+Medellin" target="_blank" rel="noopener" style="background:#F3EBF9;color:#5B21B6;border:1px solid #DFC9F5;border-radius:999px;padding:6px 12px;text-decoration:none;font-weight:600;font-size:12px;">🗺️ Google Maps</a>
         <a href="https://www.instagram.com/blissens.odontologia/" target="_blank" rel="noopener" style="background:#FDF2F8;color:#9D174D;border:1px solid #FBCFE8;border-radius:999px;padding:6px 12px;text-decoration:none;font-weight:600;font-size:12px;">📸 Instagram @blissens.odontologia</a>
         <a href="https://open.spotify.com/show/2zGI75V8Vhor9gle" target="_blank" rel="noopener" style="background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;border-radius:999px;padding:6px 12px;text-decoration:none;font-weight:600;font-size:12px;">🎧 Podcast B Talks (Spotify)</a>
+        <button id="bp-toggle-book" type="button" style="background:linear-gradient(135deg,#7C3AED 0%,#EC4899 100%);color:#fff;border:none;border-radius:999px;padding:7px 14px;font-weight:600;font-size:12px;cursor:pointer;">🗓️ Agendar nueva cita en línea</button>
+      </div>
+      <div id="bp-book-box" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #EBDDF5;">
+        <div style="font-weight:700;color:#5B21B6;margin-bottom:8px;">🗓️ Agenda tu cita directo (fecha, servicio y especialista)</div>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px;">
+          <select id="bp-b-sede" style="padding:7px;border:1px solid #D8C2EC;border-radius:8px;"></select>
+          <select id="bp-b-srv" style="padding:7px;border:1px solid #D8C2EC;border-radius:8px;"></select>
+          <select id="bp-b-esp" style="padding:7px;border:1px solid #D8C2EC;border-radius:8px;"></select>
+          <input id="bp-b-fecha" type="date" style="padding:7px;border:1px solid #D8C2EC;border-radius:8px;" />
+        </div>
+        <div id="bp-b-horas" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;">
+          <input id="bp-b-ced" placeholder="Cédula" style="padding:7px;border:1px solid #D8C2EC;border-radius:8px;" />
+          <input id="bp-b-nom" placeholder="Nombre completo" style="padding:7px;border:1px solid #D8C2EC;border-radius:8px;" />
+          <input id="bp-b-tel" placeholder="Celular / WhatsApp" style="padding:7px;border:1px solid #D8C2EC;border-radius:8px;" />
+        </div>
+        <button id="bp-b-submit" type="button" class="bp-btn" style="width:100%;">✅ Confirmar y agendar cita</button>
+        <div id="bp-b-msg" style="margin-top:8px;"></div>
       </div>
     `;
     target.insertBefore(card, target.firstChild);
+
+    let horaSel = '';
+    async function cargarCatalogo(keepSel) {
+      const sedeEl = document.getElementById('bp-b-sede');
+      const espEl = document.getElementById('bp-b-esp');
+      const fechaEl = document.getElementById('bp-b-fecha');
+      const srvEl = document.getElementById('bp-b-srv');
+      const q = new URLSearchParams({
+        sede_id: (keepSel && sedeEl.value) || 'sede_poblado',
+        fecha: (keepSel && fechaEl.value) || '',
+        especialista_id: (keepSel && espEl.value) || '',
+      });
+      const r = await fetch('/api/plus/portal-catalogo?' + q.toString());
+      if (!r.ok) return;
+      const d = await r.json();
+      if (!keepSel || !sedeEl.options.length) {
+        sedeEl.innerHTML = d.sedes.map(s => `<option value="${s.id}">${s.nombre}</option>`).join('');
+      }
+      sedeEl.value = d.sede_id;
+      if (!srvEl.options.length) {
+        srvEl.innerHTML = d.servicios.map(s => `<option value="${s}">${s}</option>`).join('');
+      }
+      espEl.innerHTML = d.especialistas.map(e => `<option value="${e.id}">${e.nombre}</option>`).join('');
+      espEl.value = d.especialista_id || '';
+      fechaEl.value = d.fecha;
+      horaSel = d.horas_libres[0] || '';
+      const hBox = document.getElementById('bp-b-horas');
+      hBox.innerHTML = d.horas_libres.slice(0, 10).map(h =>
+        `<button type="button" class="bp-chip bp-h-btn" data-h="${h}" style="${h === horaSel ? 'background:#7C3AED;color:#fff;' : ''}">${h}</button>`
+      ).join('') || '<small>Sin horarios libres este día.</small>';
+      hBox.querySelectorAll('.bp-h-btn').forEach(b => {
+        b.onclick = () => {
+          horaSel = b.dataset.h;
+          hBox.querySelectorAll('.bp-h-btn').forEach(x => {
+            x.style.background = x === b ? '#7C3AED' : '#F3EBF9';
+            x.style.color = x === b ? '#fff' : '#5B21B6';
+          });
+        };
+      });
+    }
+
+    document.getElementById('bp-toggle-book').onclick = () => {
+      const box = document.getElementById('bp-book-box');
+      const open = box.style.display === 'none';
+      box.style.display = open ? 'block' : 'none';
+      if (open) cargarCatalogo(false);
+    };
+    ['bp-b-sede', 'bp-b-esp', 'bp-b-fecha'].forEach(id => {
+      document.getElementById(id).onchange = () => cargarCatalogo(true);
+    });
+    document.getElementById('bp-b-submit').onclick = async () => {
+      const msgBox = document.getElementById('bp-b-msg');
+      const body = {
+        sede_id: document.getElementById('bp-b-sede').value,
+        servicio: document.getElementById('bp-b-srv').value,
+        especialista_id: document.getElementById('bp-b-esp').value,
+        fecha: document.getElementById('bp-b-fecha').value,
+        hora: horaSel,
+        cedula: document.getElementById('bp-b-ced').value,
+        nombre: document.getElementById('bp-b-nom').value,
+        telefono: document.getElementById('bp-b-tel').value,
+      };
+      const rr = await fetch('/api/plus/portal-agendar', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      });
+      const rd = await rr.json();
+      msgBox.innerHTML = `<div class="bp-msg" style="background:${rd.ok ? '#F3EBF9' : '#FEE2E2'};">${rd.mensaje}</div>`;
+      if (rd.ok) cargarCatalogo(true);
+    };
   }
   setInterval(() => { inyectarLogo(); inyectarContacto(); syncVisibility(); }, 600);
   inyectarLogo();
