@@ -294,7 +294,7 @@ body { background: #FDF8FC !important; color: #2B2238 !important; }
     });
   }
   function inyectarContacto() {
-    const target = document.querySelector('.login-der, .portal-pie, main .contenido');
+    const target = document.querySelector('.login .form, .portal-pie, main .contenido');
     if (!target || document.getElementById('bp-contact-card')) return;
     const card = document.createElement('div');
     card.id = 'bp-contact-card';
